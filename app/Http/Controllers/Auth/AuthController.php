@@ -29,15 +29,15 @@ class AuthController extends Controller
             $user = Auth::user();
             $message = 'Selamat datang kembali, '.$user->name.'!';
 
-            // Pengarahan jalur masuk (redirect) berdasarkan role
-            match ($user->role) {
-                'admin' => $redirect = redirect()->intended(route('admin.dashboard'))->with('success', $message),
-                'editor' => $redirect = redirect()->intended(route('pages.editor.dashboard'))->with('success', $message), // Atau route khusus editor
-                'writer' => $redirect = redirect()->intended(route('home'))->with('success', $message),
-                default => $redirect = redirect()->intended(route('home'))->with('success', $message),
+            $targetRoute = match ($user->role) {
+                'admin' => 'admin.dashboard',
+                'editor' => 'editor.dashboard', // Sesuaikan dengan nama route di routes/web.php
+                'writer' => 'writer.dashboard',
+                default => 'home',
             };
 
-            return $redirect;
+            return redirect()->intended(route($targetRoute))
+                ->with('success', $message);
         }
 
         throw ValidationException::withMessages([
