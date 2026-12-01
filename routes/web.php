@@ -7,6 +7,9 @@ use App\Http\Controllers\Admin\CommentController;
 use App\Http\Controllers\Admin\NavigationMenuController;
 use App\Http\Controllers\Admin\SystemSettingController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Editor\EditorArticleController;
+use App\Http\Controllers\Editor\EditorCommentController;
+use App\Http\Controllers\Editor\EditorDashboardController;
 use App\Http\Controllers\HomePage\HomePageController;
 use App\Http\Controllers\Writer\WriterArticleController;
 use App\Http\Controllers\Writer\WriterDashboardController;
@@ -56,13 +59,26 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 });
 
 Route::prefix('writer')->name('writer.')->middleware(['auth'])->group(function () {
-        Route::get('/dashboard', [WriterDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [WriterDashboardController::class, 'index'])->name('dashboard');
 
-        // Manajemen Artikel Milik Writer
-        // Route::get('/articles', [WriterArticleController::class, 'index'])->name('articles.index');
-        Route::get('/articles/create', [WriterArticleController::class, 'create'])->name('articles.create');
-        Route::post('/articles', [WriterArticleController::class, 'store'])->name('articles.store');
-        Route::get('/articles/{article}/edit', [WriterArticleController::class, 'edit'])->name('articles.edit');
-        Route::put('/articles/{article}', [WriterArticleController::class, 'update'])->name('articles.update');
-        Route::delete('/articles/{article}', [WriterArticleController::class, 'destroy'])->name('articles.destroy');
+    // Manajemen Artikel Milik Writer
+    // Route::get('/articles', [WriterArticleController::class, 'index'])->name('articles.index');
+    Route::get('/articles/create', [WriterArticleController::class, 'create'])->name('articles.create');
+    Route::post('/articles', [WriterArticleController::class, 'store'])->name('articles.store');
+    Route::get('/articles/{article}/edit', [WriterArticleController::class, 'edit'])->name('articles.edit');
+    Route::put('/articles/{article}', [WriterArticleController::class, 'update'])->name('articles.update');
+    Route::delete('/articles/{article}', [WriterArticleController::class, 'destroy'])->name('articles.destroy');
+});
+
+Route::prefix('editor')->name('editor.')->middleware(['auth'])->group(function () {
+        Route::get('/dashboard', [EditorDashboardController::class, 'index'])->name('dashboard');
+
+        // Tinjau, Sunting, Approve, Revisi, dan Toggle Headline/Breaking
+        Route::get('/articles/{article}/review', [EditorArticleController::class, 'review'])->name('articles.review');
+        Route::put('/articles/{article}/review', [EditorArticleController::class, 'processReview'])->name('articles.process');
+        Route::patch('/articles/{article}/flags', [EditorArticleController::class, 'toggleFlags'])->name('articles.flags');
+
+        // Moderasi Komentar Pembaca
+        Route::patch('/comments/{comment}/approve', [EditorCommentController::class, 'approve'])->name('comments.approve');
+        Route::delete('/comments/{comment}', [EditorCommentController::class, 'destroy'])->name('comments.destroy');
     });

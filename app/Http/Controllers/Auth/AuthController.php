@@ -31,7 +31,7 @@ class AuthController extends Controller
 
             $targetRoute = match ($user->role) {
                 'admin' => 'admin.dashboard',
-                'editor' => 'editor.dashboard', // Sesuaikan dengan nama route di routes/web.php
+                'editor' => 'editor.dashboard',
                 'writer' => 'writer.dashboard',
                 default => 'home',
             };
