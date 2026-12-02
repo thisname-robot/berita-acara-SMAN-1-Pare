@@ -218,4 +218,27 @@ class WriterArticleController extends Controller
 
         $article->tags()->sync($tagIds);
     }
+
+    public function uploadInlineImage(Request $request)
+    {
+        $user = Auth::user();
+        abort_if($user->role !== 'writer', 403, 'Akses khusus untuk Jurnalis / Writer.');
+
+        $validated = $request->validate([
+            'image' => 'required|image|mimes:jpg,jpeg,png,webp|max:3072',
+            'caption' => 'nullable|string|max:200',
+        ], [
+            'image.required' => 'Silakan pilih file foto dokumentasi terlebih dahulu.',
+            'image.image' => 'File yang diunggah harus berupa gambar.',
+            'image.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WebP.',
+            'image.max' => 'Ukuran foto dokumentasi maksimal 3 MB.',
+        ]);
+
+        $path = $request->file('image')->store('articles/content', 'public');
+
+        return response()->json([
+            'url' => asset('storage/'.$path),
+            'caption' => trim((string) ($validated['caption'] ?? '')),
+        ]);
+    }
 }

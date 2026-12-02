@@ -68,6 +68,8 @@ Route::prefix('writer')->name('writer.')->middleware(['auth'])->group(function (
     Route::get('/articles/{article}/edit', [WriterArticleController::class, 'edit'])->name('articles.edit');
     Route::put('/articles/{article}', [WriterArticleController::class, 'update'])->name('articles.update');
     Route::delete('/articles/{article}', [WriterArticleController::class, 'destroy'])->name('articles.destroy');
+
+    Route::post('/articles/upload-image', [WriterArticleController::class, 'uploadInlineImage'])->name('articles.upload-image');
 });
 
 Route::prefix('editor')->name('editor.')->middleware(['auth'])->group(function () {
