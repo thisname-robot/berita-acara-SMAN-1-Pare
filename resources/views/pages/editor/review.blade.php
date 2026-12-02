@@ -1,6 +1,7 @@
-@extends('layouts.app')
+@extends('layouts.editor')
 
 @section('title', 'Tinjau Naskah: ' . $article->title . ' - Meja Redaksi SMAN 1 Pare')
+@section('breadcrumb', 'Tinjau & Kurasi Naskah')
 
 @section('content')
     <div class="w-full min-h-screen bg-surface pb-space-xl" x-data="{

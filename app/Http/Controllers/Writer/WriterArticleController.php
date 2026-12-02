@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Tag;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -35,20 +36,20 @@ class WriterArticleController extends Controller
         abort_if($user->role !== 'writer', 403, 'Akses khusus untuk Jurnalis / Writer.');
 
         $validated = $request->validate([
-            'title'       => 'required|string|max:200',
+            'title' => 'required|string|max:200',
             'category_id' => 'required|exists:categories,id',
-            'excerpt'     => 'nullable|string|max:500',
-            'content'     => 'required|string',
-            'thumbnail'   => 'nullable|image|mimes:jpg,jpeg,png,webp|max:3072',
-            'tags'        => 'nullable|string|max:255',
+            'excerpt' => 'nullable|string|max:500',
+            'content' => 'required|string',
+            'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:3072',
+            'tags' => 'nullable|string|max:255',
             'action_type' => 'required|in:draft,pending',
         ], [
-            'title.required'       => 'Judul berita wajib diisi.',
+            'title.required' => 'Judul berita wajib diisi.',
             'category_id.required' => 'Silakan pilih kategori berita.',
-            'category_id.exists'   => 'Kategori yang dipilih tidak valid.',
-            'content.required'     => 'Isi berita / naskah wajib ditulis.',
-            'thumbnail.image'      => 'File thumbnail harus berupa gambar.',
-            'thumbnail.max'        => 'Ukuran gambar thumbnail maksimal 3 MB.',
+            'category_id.exists' => 'Kategori yang dipilih tidak valid.',
+            'content.required' => 'Isi berita / naskah wajib ditulis.',
+            'thumbnail.image' => 'File thumbnail harus berupa gambar.',
+            'thumbnail.max' => 'Ukuran gambar thumbnail maksimal 3 MB.',
         ]);
 
         $thumbnailPath = null;
@@ -56,47 +57,48 @@ class WriterArticleController extends Controller
             $thumbnailPath = $request->file('thumbnail')->store('articles/thumbnails', 'public');
         }
 
-        // Buat slug unik
         $baseSlug = Str::slug($validated['title']);
         $slug = $baseSlug ?: 'berita';
         $counter = 1;
         while (Article::where('slug', $slug)->exists()) {
-            $slug = ($baseSlug ?: 'berita') . '-' . $counter++;
+            $slug = ($baseSlug ?: 'berita').'-'.$counter++;
         }
 
-        // Otomatis buatkan ringkasan (excerpt) jika dikosongkan
         $plainText = trim(preg_replace('/\s+/', ' ', strip_tags($validated['content'])));
-        $excerpt = !empty($validated['excerpt'])
+        $excerpt = ! empty($validated['excerpt'])
             ? $validated['excerpt']
             : Str::limit($plainText, 180);
 
-        // Estimasi waktu baca (rata-rata 200 kata/menit)
         $wordCount = str_word_count($plainText);
         $readMinutes = max(1, (int) ceil($wordCount / 200));
 
         $status = $validated['action_type'] === 'pending' ? 'pending' : 'draft';
 
-        $article = Article::create([
-            'user_id'      => $user->id,
-            'category_id'  => $validated['category_id'],
-            'title'        => $validated['title'],
-            'slug'         => $slug,
-            'excerpt'      => $excerpt,
-            'content'      => $validated['content'],
-            'thumbnail'    => $thumbnailPath,
-            'status'       => $status,
-            'is_headline'  => false,
-            'is_breaking'  => false,
-            'views_count'  => 0,
-            'read_time'    => $readMinutes . ' menit baca',
-            'published_at' => null,
-        ]);
+        $article = DB::transaction(function () use ($user, $validated, $slug, $excerpt, $thumbnailPath, $status, $readMinutes) {
+            $article = Article::create([
+                'user_id' => $user->id,
+                'category_id' => $validated['category_id'],
+                'title' => $validated['title'],
+                'slug' => $slug,
+                'excerpt' => $excerpt,
+                'content' => $validated['content'],
+                'thumbnail' => $thumbnailPath,
+                'status' => $status,
+                'is_headline' => false,
+                'is_breaking' => false,
+                'views_count' => 0,
+                'read_time' => $readMinutes.' menit baca',
+                'published_at' => null,
+            ]);
 
-        $this->syncTagsFromInput($article, $validated['tags'] ?? '');
+            $this->syncTagsFromInput($article, $validated['tags'] ?? '');
+
+            return $article;
+        });
 
         $message = $status === 'pending'
-            ? 'Berita "' . $article->title . '" berhasil diajukan ke meja redaksi (Pending Review).'
-            : 'Draf berita "' . $article->title . '" berhasil disimpan.';
+            ? 'Berita "'.$article->title.'" berhasil diajukan ke meja redaksi (Pending Review).'
+            : 'Draf berita "'.$article->title.'" berhasil disimpan.';
 
         return redirect()->route('writer.dashboard')->with('status', $message);
     }
@@ -111,7 +113,7 @@ class WriterArticleController extends Controller
         $tags = Tag::orderBy('name')->get();
         $selectedTags = $article->tags->pluck('name')->implode(', ');
 
-        return view('pages.writer.articles.create', compact('article', 'categories', 'tags', 'selectedTags'));
+        return view('pages.writer.articles.edit', compact('article', 'categories', 'tags', 'selectedTags'));
     }
 
     public function update(Request $request, Article $article)
@@ -121,12 +123,12 @@ class WriterArticleController extends Controller
         abort_if($article->status === 'published', 403);
 
         $validated = $request->validate([
-            'title'       => 'required|string|max:200',
+            'title' => 'required|string|max:200',
             'category_id' => 'required|exists:categories,id',
-            'excerpt'     => 'nullable|string|max:500',
-            'content'     => 'required|string',
-            'thumbnail'   => 'nullable|image|mimes:jpg,jpeg,png,webp|max:3072',
-            'tags'        => 'nullable|string|max:255',
+            'excerpt' => 'nullable|string|max:500',
+            'content' => 'required|string',
+            'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:3072',
+            'tags' => 'nullable|string|max:255',
             'action_type' => 'required|in:draft,pending',
         ]);
 
@@ -139,7 +141,7 @@ class WriterArticleController extends Controller
         }
 
         $plainText = trim(preg_replace('/\s+/', ' ', strip_tags($validated['content'])));
-        $excerpt = !empty($validated['excerpt'])
+        $excerpt = ! empty($validated['excerpt'])
             ? $validated['excerpt']
             : Str::limit($plainText, 180);
 
@@ -148,21 +150,23 @@ class WriterArticleController extends Controller
 
         $status = $validated['action_type'] === 'pending' ? 'pending' : 'draft';
 
-        $article->update([
-            'category_id' => $validated['category_id'],
-            'title'       => $validated['title'],
-            'excerpt'     => $excerpt,
-            'content'     => $validated['content'],
-            'thumbnail'   => $thumbnailPath,
-            'status'      => $status,
-            'read_time'   => $readMinutes . ' menit baca',
-        ]);
+        DB::transaction(function () use ($article, $validated, $excerpt, $thumbnailPath, $status, $readMinutes) {
+            $article->update([
+                'category_id' => $validated['category_id'],
+                'title' => $validated['title'],
+                'excerpt' => $excerpt,
+                'content' => $validated['content'],
+                'thumbnail' => $thumbnailPath,
+                'status' => $status,
+                'read_time' => $readMinutes.' menit baca',
+            ]);
 
-        $this->syncTagsFromInput($article, $validated['tags'] ?? '');
+            $this->syncTagsFromInput($article, $validated['tags'] ?? '');
+        });
 
         $message = $status === 'pending'
-            ? 'Perubahan pada "' . $article->title . '" berhasil dikirim ulang untuk review redaksi.'
-            : 'Draf "' . $article->title . '" berhasil diperbarui.';
+            ? 'Perubahan pada "'.$article->title.'" berhasil dikirim ulang untuk review redaksi.'
+            : 'Draf "'.$article->title.'" berhasil diperbarui.';
 
         return redirect()->route('writer.dashboard')->with('status', $message);
     }
@@ -186,17 +190,29 @@ class WriterArticleController extends Controller
 
     private function syncTagsFromInput(Article $article, string $rawTags): void
     {
-        $tagNames = collect(explode(',', $rawTags))
-            ->map(fn($item) => trim(ltrim($item, '#')))
+        $tagItems = collect(explode(',', $rawTags))
+            ->map(function ($item) {
+                $cleanName = preg_replace('/\s+/', ' ', trim(ltrim($item, '#')));
+                $cleanName = Str::limit($cleanName, 50, '');
+                $slug = Str::slug($cleanName);
+
+                if ($cleanName === '' || $slug === '') {
+                    return null;
+                }
+
+                return [
+                    'name' => $cleanName,
+                    'slug' => $slug,
+                ];
+            })
             ->filter()
-            ->unique()
+            ->unique('slug')
             ->take(8);
 
-        $tagIds = $tagNames->map(function ($name) {
-            $slug = Str::slug($name);
+        $tagIds = $tagItems->map(function ($tagData) {
             return Tag::firstOrCreate(
-                ['slug' => $slug],
-                ['name' => $name]
+                ['slug' => $tagData['slug']],
+                ['name' => $tagData['name']]
             )->id;
         })->all();
 
