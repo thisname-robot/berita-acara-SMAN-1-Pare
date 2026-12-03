@@ -31,6 +31,8 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
     // Manajemen Artikel
     Route::resource('articles', ArticleController::class);
+    Route::post('/articles/upload-image', [ArticleController::class, 'uploadInlineImage'])->name('articles.upload-image');
+    Route::post('/articles/upload-images', [ArticleController::class, 'uploadInlineImages'])->name('articles.upload-images');
 
     // Manajemen Kategori & Tag
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');

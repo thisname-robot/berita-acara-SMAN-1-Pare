@@ -3,91 +3,12 @@
 @section('title', 'Rubah Berita: ' . $article->title . ' — Portal Redaksi')
 @section('breadcrumb', 'Rubah Berita')
 
-@push('styles')
-    <style>
-        .article-review-content p {
-            margin-bottom: 1rem;
-            line-height: 1.75;
-        }
-
-        .article-review-content h2 {
-            font-size: 1.25rem;
-            font-weight: 700;
-            margin-top: 1.5rem;
-            margin-bottom: 0.75rem;
-            color: #0f172a;
-        }
-
-        .article-review-content blockquote {
-            border-left: 4px solid #ff933e;
-            background-color: #fff8e6;
-            padding: 0.875rem 1rem;
-            margin: 1.25rem 0;
-            border-radius: 0 0.5rem 0.5rem 0;
-            font-style: italic;
-            color: #1e293b;
-        }
-
-        .article-review-content ul {
-            list-style-type: disc;
-            padding-left: 1.5rem;
-            margin-bottom: 1rem;
-        }
-
-        .article-review-content figure {
-            margin: 1.5rem 0;
-            background-color: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 0.75rem;
-            padding: 0.75rem;
-        }
-
-        .article-review-content img {
-            width: 100%;
-            height: auto;
-            max-height: 460px;
-            object-fit: cover;
-            border-radius: 0.5rem;
-            display: block;
-        }
-
-        .article-review-content figcaption {
-            margin-top: 0.5rem;
-            font-size: 0.75rem;
-            text-align: center;
-            color: #64748b;
-        }
-    </style>
-@endpush
-
 @section('content')
     @php
         $existingTagNames = $article->tags->pluck('name')->implode(', ');
     @endphp
 
-    <div x-data="{
-        previewUrl: '{{ $article->thumbnail ? $article->thumbnail_url : '' }}',
-        tagInput: @js(old('tags_text', $existingTagNames)),
-        handleFileChange(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                this.previewUrl = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        },
-        appendTag(tagName) {
-            const clean = tagName.replace(/^#/, '').trim();
-            if (!clean) return;
-            const current = this.tagInput ?
-                this.tagInput.split(',').map(t => t.trim()).filter(Boolean) : [];
-            if (!current.some(t => t.toLowerCase() === clean.toLowerCase())) {
-                current.push(clean);
-                this.tagInput = current.join(', ');
-            }
-        }
-    }">
+    <div x-data="adminArticleEdit()">
         <div class="pb-6 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -100,7 +21,7 @@
                     </span>
                 </div>
                 <h1 class="font-display text-2xl font-bold text-[#0F172A] mt-1">Rubah Berita / Artikel</h1>
-                <p class="text-xs text-[#64748B] mt-1">Periksa naskah dan foto dokumentasi, atur status publikasi, serta
+                <p class="text-xs text-[#64748B] mt-1">Sunting naskah dan foto dokumentasi, atur status publikasi, serta
                     kelola sorotan berita.</p>
             </div>
 
@@ -129,7 +50,7 @@
             @method('PUT')
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                {{-- Kolom Utama Konten (8 Kolom): Judul, Ringkasan & Tampilan Review Isi Naskah --}}
+                {{-- Kolom Utama Konten (8 Kolom) --}}
                 <div class="lg:col-span-8 space-y-6">
                     <div class="bg-white rounded-lg border border-[#E2E8F0] p-6 shadow-sm space-y-5">
                         <div>
@@ -150,33 +71,53 @@
                                 class="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm text-[#0F172A] focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A]">{{ old('excerpt', $article->excerpt) }}</textarea>
                         </div>
 
-                        {{-- Tampilan Review Isi Naskah & Foto Dokumentasi (Read-Only) --}}
-                        <div class="pt-2">
-                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                                <span class="text-xs font-semibold text-[#0F172A] flex items-center gap-1.5">
-                                    <span class="material-symbols-outlined text-[18px] text-[#0284C7]"
-                                        aria-hidden="true">article</span>
-                                    <span>Tampilan Review Isi Naskah &amp; Dokumentasi</span>
-                                </span>
-                                <span
-                                    class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#F1F5F9] text-[#475569]">
-                                    Mode Review • {{ $article->read_time ?? '1 menit baca' }}
-                                </span>
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <label for="content" class="block text-xs font-semibold text-[#0F172A]">
+                                    Isi Berita / Naskah <span class="text-[#BA1A1A]">*</span>
+                                </label>
+
+                                <div class="inline-flex rounded-lg bg-[#F1F5F9] p-0.5 border border-[#E2E8F0]">
+                                    <button type="button" @click="editorTab = 'write'"
+                                        :class="editorTab === 'write' ? 'bg-white text-[#0F172A] font-semibold shadow-2xs' :
+                                            'text-[#64748B]'"
+                                        class="px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer">
+                                        Edit Naskah
+                                    </button>
+                                    <button type="button" @click="editorTab = 'preview'"
+                                        :class="editorTab === 'preview' ? 'bg-white text-[#0F172A] font-semibold shadow-2xs' :
+                                            'text-[#64748B]'"
+                                        class="px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer">
+                                        Pratinjau Gambar &amp; Teks
+                                    </button>
+                                </div>
                             </div>
 
                             <div
-                                class="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 sm:p-6 text-sm text-[#0F172A] article-review-content">
-                                @if (!empty(trim($article->content)))
-                                    {!! $article->content !!}
-                                @else
-                                    <p class="text-[#64748B] italic">Belum ada isi naskah pada berita ini.</p>
-                                @endif
+                                class="flex items-center justify-between gap-2 px-3 py-2 rounded-t-lg bg-[#F8FAFC] border border-b-0 border-[#CBD5E1]">
+                                <span class="text-[11px] text-[#64748B]">Sunting isi naskah atau sisipkan foto dokumentasi
+                                    baru.</span>
+                                <button type="button" @click="inlineError = ''; imageModalOpen = true"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold transition-colors cursor-pointer">
+                                    <span class="material-symbols-outlined text-[16px]"
+                                        aria-hidden="true">add_a_photo</span>
+                                    <span>Sisipkan Foto</span>
+                                </button>
                             </div>
 
-                            {{-- <p class="mt-2 text-[11px] text-[#64748B]">
-                                Isi naskah ditampilkan dalam mode review agar foto dokumentasi dan tata letak naskah
-                                terlihat persis seperti saat ditinjau editor.
-                            </p> --}}
+                            <textarea x-show="editorTab === 'write'" x-ref="contentEditor" x-model="contentText" id="content" name="content"
+                                rows="14" required
+                                class="w-full rounded-b-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm leading-relaxed text-[#0F172A] focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A] font-mono"></textarea>
+
+                            <div x-show="editorTab === 'preview'" style="display: none;"
+                                class="w-full min-h-[320px] rounded-b-lg border border-[#CBD5E1] bg-[#F8FAFC] p-5 text-sm text-[#0F172A] space-y-3">
+                                <template x-if="contentText && contentText.trim().length > 0">
+                                    <div x-html="contentText" class="space-y-3"></div>
+                                </template>
+                                <template x-if="!contentText || contentText.trim().length === 0">
+                                    <p class="text-[#64748B] italic">Belum ada isi naskah untuk dipratinjau.</p>
+                                </template>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -212,6 +153,15 @@
                                     </option>
                                 @endif
                             </select>
+                        </div>
+
+                        <div>
+                            <label for="published_at" class="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                                Tanggal &amp; Waktu Publish
+                            </label>
+                            <input type="datetime-local" id="published_at" name="published_at"
+                                value="{{ old('published_at', $article->published_at?->format('Y-m-d\TH:i')) }}"
+                                class="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm text-[#0F172A] focus:border-[#0F172A]">
                         </div>
 
                         <div>
@@ -291,5 +241,177 @@
                 </div>
             </div>
         </form>
+
+        {{-- Modal Sisipkan Foto Dokumentasi --}}
+        <div x-show="imageModalOpen" style="display: none;" @keydown.escape.window="imageModalOpen = false"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50" role="dialog"
+            aria-modal="true">
+            <div @click.outside="imageModalOpen = false"
+                class="w-full max-w-md rounded-xl bg-white border border-[#E2E8F0] shadow-xl overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-[#0F172A]">Sisipkan Foto Dokumentasi</h2>
+                    <button type="button" @click="imageModalOpen = false"
+                        class="text-[#64748B] hover:text-[#0F172A] cursor-pointer" aria-label="Tutup">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+                    </button>
+                </div>
+
+                <div class="p-5 space-y-4">
+                    <div x-show="inlineError"
+                        class="rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 text-xs text-[#93000A]"
+                        x-text="inlineError"></div>
+
+                    <div>
+                        <label for="admin_edit_doc_image" class="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                            File Foto Dokumentasi <span class="text-[#BA1A1A]">*</span>
+                        </label>
+                        <input type="file" id="admin_edit_doc_image" x-ref="inlinePhotoInput"
+                            accept="image/jpeg,image/png,image/jpg,image/webp"
+                            class="w-full text-xs text-[#64748B] file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0F172A] file:text-white hover:file:bg-[#1E293B] cursor-pointer">
+                    </div>
+
+                    <div>
+                        <label for="admin_edit_doc_caption" class="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                            Keterangan Foto (Opsional)
+                        </label>
+                        <input type="text" id="admin_edit_doc_caption" x-model="inlineCaption" maxlength="200"
+                            placeholder="Keterangan singkat foto kegiatan..."
+                            class="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-xs text-[#0F172A] focus:border-[#0F172A]">
+                    </div>
+
+                    <div class="pt-2 border-t border-[#F1F5F9] flex items-center justify-end gap-2">
+                        <button type="button" @click="imageModalOpen = false"
+                            class="px-3.5 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="button" @click="uploadInlinePhoto()" :disabled="inlineUploading"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold disabled:opacity-60 cursor-pointer">
+                            <span x-text="inlineUploading ? 'Mengunggah...' : 'Unggah & Sisipkan'"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('adminArticleEdit', () => ({
+                previewUrl: @js($article->thumbnail ? $article->thumbnail_url : ''),
+                contentText: @js(old('content', $article->content)),
+                tagInput: @js(old('tags_text', $existingTagNames)),
+                editorTab: 'write',
+                imageModalOpen: false,
+                inlineCaption: '',
+                inlineUploading: false,
+                inlineError: '',
+
+                handleFileChange(event) {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        this.previewUrl = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                },
+
+                appendTag(tagName) {
+                    const clean = tagName.replace(/^#/, '').trim();
+                    if (!clean) return;
+                    const current = this.tagInput ?
+                        this.tagInput.split(',').map(t => t.trim()).filter(Boolean) :
+                        [];
+                    if (!current.some(t => t.toLowerCase() === clean.toLowerCase())) {
+                        current.push(clean);
+                        this.tagInput = current.join(', ');
+                    }
+                },
+
+                insertAtCursor(snippet) {
+                    const textarea = this.$refs.contentEditor;
+                    if (!textarea) {
+                        this.contentText += '\n' + snippet;
+                        return;
+                    }
+                    const start = textarea.selectionStart ?? this.contentText.length;
+                    const end = textarea.selectionEnd ?? this.contentText.length;
+                    this.contentText =
+                        this.contentText.substring(0, start) +
+                        snippet +
+                        this.contentText.substring(end);
+                    this.$nextTick(() => {
+                        textarea.focus();
+                        const nextPos = start + snippet.length;
+                        textarea.setSelectionRange(nextPos, nextPos);
+                    });
+                },
+
+                escapeHtml(text) {
+                    const div = document.createElement('div');
+                    div.textContent = text;
+                    return div.innerHTML;
+                },
+
+                async uploadInlinePhoto() {
+                    const fileInput = this.$refs.inlinePhotoInput;
+                    if (!fileInput || !fileInput.files.length) {
+                        this.inlineError = 'Pilih file foto dokumentasi terlebih dahulu.';
+                        return;
+                    }
+
+                    this.inlineUploading = true;
+                    this.inlineError = '';
+
+                    const formData = new FormData();
+                    formData.append('image', fileInput.files[0]);
+                    formData.append('caption', this.inlineCaption);
+
+                    try {
+                        const csrfToken = document.querySelector('meta[name="csrf-token"]')
+                            ?.content || '{{ csrf_token() }}';
+                        const response = await fetch(@js(route('admin.articles.upload-image')), {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': csrfToken,
+                                'Accept': 'application/json'
+                            },
+                            body: formData
+                        });
+
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            this.inlineError = data.message || (data.errors && data.errors.image ?
+                                data.errors.image[0] : 'Gagal mengunggah foto.');
+                            return;
+                        }
+
+                        const safeAlt = this.escapeHtml(data.caption || 'Dokumentasi kegiatan');
+                        const captionHtml = data.caption ?
+                            '\n  <figcaption class="text-xs text-center text-[#64748B] mt-2">' +
+                            this.escapeHtml(data.caption) + '</figcaption>' :
+                            '';
+
+                        const figureHtml = '\n<figure class="my-5">\n  <img src="' + data.url +
+                            '" alt="' + safeAlt + '" class="w-full rounded-lg object-cover" />' +
+                            captionHtml + '\n</figure>\n';
+
+                        this.editorTab = 'write';
+                        this.$nextTick(() => this.insertAtCursor(figureHtml));
+
+                        fileInput.value = '';
+                        this.inlineCaption = '';
+                        this.imageModalOpen = false;
+                    } catch (error) {
+                        this.inlineError = 'Terjadi gangguan koneksi saat mengunggah foto.';
+                    } finally {
+                        this.inlineUploading = false;
+                    }
+                }
+            }));
+        });
+    </script>
+@endpush

@@ -3,68 +3,13 @@
 @section('title', 'Tinjau Naskah: ' . $article->title . ' - Meja Redaksi SMAN 1 Pare')
 @section('breadcrumb', 'Tinjau & Kurasi Naskah')
 
-@push('styles')
-    <style>
-        .article-review-content p {
-            margin-bottom: 1rem;
-            line-height: 1.75;
-        }
-
-        .article-review-content h2 {
-            font-size: 1.25rem;
-            font-weight: 700;
-            margin-top: 1.5rem;
-            margin-bottom: 0.75rem;
-            color: #191c1e;
-        }
-
-        .article-review-content blockquote {
-            border-left: 4px solid #ff933e;
-            background-color: #fff8e6;
-            padding: 0.875rem 1rem;
-            margin: 1.25rem 0;
-            border-radius: 0 0.5rem 0.5rem 0;
-            font-style: italic;
-            color: #3d2408;
-        }
-
-        .article-review-content ul {
-            list-style-type: disc;
-            padding-left: 1.5rem;
-            margin-bottom: 1rem;
-        }
-
-        .article-review-content figure {
-            margin: 1.5rem 0;
-            background-color: #fff8e6;
-            border: 1px solid #e6dcc2;
-            border-radius: 0.75rem;
-            padding: 0.75rem;
-        }
-
-        .article-review-content img {
-            width: 100%;
-            height: auto;
-            max-height: 460px;
-            object-fit: cover;
-            border-radius: 0.5rem;
-            display: block;
-        }
-
-        .article-review-content figcaption {
-            margin-top: 0.5rem;
-            font-size: 0.75rem;
-            text-align: center;
-            color: #4b5563;
-        }
-    </style>
-@endpush
-
 @section('content')
     <div class="w-full min-h-screen bg-surface pb-space-xl" x-data="{
         decision: '{{ old('decision', 'approve') }}',
         previewUrl: '{{ $article->thumbnail ? $article->thumbnail_url : '' }}',
+        contentText: @js(old('content', $article->content)),
         tagInput: @js(old('tags', $selectedTags ?? '')),
+        editorTab: 'write',
         handleFileChange(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -101,7 +46,7 @@
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="font-label-sm text-label-sm text-secondary uppercase tracking-wider font-semibold">
-                                Pemeriksaan Kelayakan &amp; Kurasi Redaksi
+                                Pemeriksaan Kelayakan &amp; Penyuntingan Redaksi
                             </span>
                             <span
                                 class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-container-highest text-on-surface">
@@ -110,7 +55,7 @@
                         </div>
                         <h1
                             class="font-headline-lg-mobile lg:font-headline-lg text-headline-lg-mobile lg:text-headline-lg text-on-surface tracking-tight mt-1">
-                            Tinjau &amp; Kurasi Berita
+                            Tinjau &amp; Sunting Berita
                         </h1>
                     </div>
 
@@ -142,7 +87,7 @@
                 @csrf
                 @method('PUT')
 
-                <!-- Kolom Kiri (8 Kolom): Metadata Judul & Pratinjau Baca Isi Naskah -->
+                <!-- Kolom Kiri (8 Kolom): Judul, Ringkasan & Edit/Pratinjau Isi Naskah -->
                 <div class="lg:col-span-8 flex flex-col gap-space-lg">
                     <div
                         class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
@@ -165,41 +110,49 @@
                                 class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-4 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary">{{ old('excerpt', $article->excerpt) }}</textarea>
                         </div>
 
-                        <!-- Pratinjau Isi Naskah Berita (Read-Only + Render Gambar Dokumentasi) -->
-                        <div class="pt-2">
-                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                                <span
-                                    class="font-label-md text-label-md text-on-surface font-semibold flex items-center gap-1.5">
-                                    <span class="material-symbols-outlined text-[18px] text-secondary"
-                                        aria-hidden="true">article</span>
-                                    <span>Pratinjau Isi Naskah &amp; Dokumentasi</span>
-                                </span>
-                                <span
-                                    class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container-low border border-outline-variant/60 text-on-surface-variant">
-                                    Mode Baca (Hanya-Tinjau) • {{ $article->read_time ?? '1 menit baca' }}
-                                </span>
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <label for="content" class="font-label-md text-label-md text-on-surface font-semibold">
+                                    Isi Naskah Berita <span class="text-error">*</span>
+                                </label>
+
+                                <div
+                                    class="inline-flex rounded-lg bg-surface-container-low p-0.5 border border-outline-variant/60">
+                                    <button type="button" @click="editorTab = 'write'"
+                                        :class="editorTab === 'write' ?
+                                            'bg-surface-container-lowest text-on-surface font-semibold shadow-2xs' :
+                                            'text-on-surface-variant'"
+                                        class="px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer">
+                                        Edit Naskah
+                                    </button>
+                                    <button type="button" @click="editorTab = 'preview'"
+                                        :class="editorTab === 'preview' ?
+                                            'bg-surface-container-lowest text-on-surface font-semibold shadow-2xs' :
+                                            'text-on-surface-variant'"
+                                        class="px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer">
+                                        Pratinjau Gambar &amp; Teks
+                                    </button>
+                                </div>
                             </div>
 
-                            <div
-                                class="rounded-xl border border-outline-variant/80 bg-surface p-5 sm:p-6 text-on-surface text-sm sm:text-[15px] article-review-content">
-                                @if (!empty(trim($article->content)))
-                                    {!! $article->content !!}
-                                @else
+                            <textarea x-show="editorTab === 'write'" x-model="contentText" id="content" name="content" rows="15" required
+                                class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 text-sm leading-relaxed text-on-surface focus:outline-none focus:border-primary font-mono"></textarea>
+
+                            <div x-show="editorTab === 'preview'" style="display: none;"
+                                class="w-full min-h-[340px] rounded-xl border border-outline-variant/80 bg-surface p-5 sm:p-6 text-on-surface text-sm sm:text-[15px] space-y-4">
+                                <template x-if="contentText && contentText.trim().length > 0">
+                                    <div x-html="contentText" class="space-y-4"></div>
+                                </template>
+                                <template x-if="!contentText || contentText.trim().length === 0">
                                     <p class="text-on-surface-variant italic">Naskah belum memiliki konten teks.</p>
-                                @endif
+                                </template>
                             </div>
-
-                            <p class="mt-2 text-xs text-on-surface-variant">
-                                Jika terdapat kesalahan penulisan isi naskah atau foto kurang sesuai, pilih <strong>Minta
-                                    Revisi</strong> di panel kanan agar diperbaiki oleh penulis.
-                            </p>
                         </div>
                     </div>
                 </div>
 
                 <!-- Kolom Kanan (4 Kolom): Metadata & Keputusan Redaksi -->
                 <div class="lg:col-span-4 flex flex-col gap-space-lg">
-                    <!-- Kategori, Tagar & Thumbnail -->
                     <div
                         class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
                         <h2 class="font-title-md text-title-md text-on-surface">Metadata &amp; Gambar</h2>
@@ -249,7 +202,6 @@
                         </div>
                     </div>
 
-                    <!-- Panel Keputusan Redaksi -->
                     <div
                         class="bg-surface-container-low border border-outline-variant/60 rounded-xl p-space-lg flex flex-col gap-space-md">
                         <h2 class="font-title-md text-title-md text-on-surface">Keputusan Redaksi</h2>
@@ -277,7 +229,6 @@
 
                         <input type="hidden" name="decision" :value="decision">
 
-                        <!-- Opsi Sorotan saat Approve -->
                         <div x-show="decision === 'approve'" class="space-y-2.5 pt-1">
                             <label
                                 class="flex items-start gap-2.5 p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/60 cursor-pointer">
@@ -303,7 +254,6 @@
                             </label>
                         </div>
 
-                        <!-- Catatan Revisi saat Minta Revisi -->
                         <div x-show="decision === 'revise'" class="pt-1" style="display: none;">
                             <label for="revision_note" class="block text-xs font-semibold text-on-surface mb-1.5">
                                 Catatan Revisi untuk Jurnalis <span class="text-error">*</span>
