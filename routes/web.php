@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminAcademicCalendarController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\CategoryController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Editor\EditorArticleController;
 use App\Http\Controllers\Editor\EditorCommentController;
 use App\Http\Controllers\Editor\EditorDashboardController;
+use App\Http\Controllers\HomePage\AcademicCalendarController;
 use App\Http\Controllers\HomePage\HomePageController;
 use App\Http\Controllers\Writer\WriterArticleController;
 use App\Http\Controllers\Writer\WriterDashboardController;
@@ -19,6 +21,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomePageController::class, 'home'])->name('home');
 Route::get('/berita-artikel/{slug}', [HomePageController::class, 'detailBerita'])->name('berita.show');
 Route::post('/berita/{slug}/komentar', [HomePageController::class, 'storeComment'])->name('berita.comment.store');
+Route::get('/kalender-akademik', [AcademicCalendarController::class, 'index'])->name('kalender.index');
+Route::get('/kalender-akademik/grid', [AcademicCalendarController::class, 'grid'])->name('kalender.grid');
 
 // Auth Routes
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
@@ -28,11 +32,13 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 // Admin Routes (Protected by auth middleware)
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::resource('/kalender', AdminAcademicCalendarController::class)->except(['show']);
 
     // Manajemen Artikel
     Route::resource('articles', ArticleController::class);
     Route::post('/articles/upload-image', [ArticleController::class, 'uploadInlineImage'])->name('articles.upload-image');
     Route::post('/articles/upload-images', [ArticleController::class, 'uploadInlineImages'])->name('articles.upload-images');
+    Route::post('/articles/link-preview', [ArticleController::class, 'fetchLinkPreview'])->name('articles.link-preview');
 
     // Manajemen Kategori & Tag
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');

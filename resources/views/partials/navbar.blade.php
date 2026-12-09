@@ -41,9 +41,9 @@
         <!-- Brand -->
         <div class="flex items-center gap-space-sm sm:gap-space-md shrink-0">
             <a href="{{ url('/') }}"
-                class="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-on-primary shadow-sm shrink-0"
+                class="w-10 h-10 flex items-center justify-center text-on-primary shrink-0"
                 aria-label="Beranda SMAN 1 Pare">
-                <span class="material-symbols-outlined text-[24px]" aria-hidden="true">school</span>
+                <img src="{{ asset('assets/brand/SMAN 1 PARE.png') }}" alt="Logo SMAN 1 Pare" class="w-8 h-8" />
             </a>
             <div class="flex flex-col">
                 <a href="{{ url('/') }}"
@@ -51,7 +51,7 @@
                     SMAN 1 PARE
                 </a>
                 <span class="hidden sm:block font-label-sm text-label-sm text-on-surface-variant">
-                    Unggul, Berkarakter, Berwawasan Global
+                    Spirit for Brighter Future
                 </span>
             </div>
         </div>

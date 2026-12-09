@@ -89,6 +89,22 @@ return new class extends Migration
             $table->timestamps();
         });
 
+        Schema::create('academic_calendars', function (Blueprint $table) {
+            $table->id();
+            $table->string('title'); // Contoh: "Penilaian Sumatif Akhir Semester (PSAS)"
+            $table->text('description')->nullable();
+            $table->date('start_date');
+            $table->date('end_date')->nullable(); // Kosongkan jika hanya 1 hari
+            $table->string('academic_year', 20)->default('2026/2027'); // Contoh: "2026/2027"
+            $table->enum('semester', ['Ganjil', 'Genap'])->default('Ganjil');
+            $table->enum('category', ['ujian', 'libur', 'kegiatan', 'ppdb', 'rapor'])->default('kegiatan');
+            $table->string('color_code', 7)->default('#0055A5');
+            $table->boolean('is_highlight')->default(false); // Tampil di widget beranda
+            $table->timestamps();
+
+            $table->index(['academic_year', 'semester', 'start_date']);
+        });
+
 
     }
 
@@ -104,5 +120,6 @@ return new class extends Migration
         Schema::dropIfExists('article_tag');
         Schema::dropIfExists('comments');
         Schema::dropIfExists('navigation_menus');
+        Schema::dropIfExists('academic_calendars');
     }
 };

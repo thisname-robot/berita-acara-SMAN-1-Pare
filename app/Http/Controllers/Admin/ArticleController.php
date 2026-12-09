@@ -62,6 +62,8 @@ class ArticleController extends Controller
             'is_breaking' => 'nullable|boolean',
             'tags' => 'nullable|array',
             'tags.*' => 'exists:tags,id',
+            'new_tags' => 'nullable|array',
+            'new_tags.*' => 'string|max:50',
         ]);
 
         $thumbnailPath = null;
@@ -89,8 +91,9 @@ class ArticleController extends Controller
             'published_at' => $publishedAt,
         ]);
 
-        if (! empty($validated['tags'])) {
-            $article->tags()->sync($validated['tags']);
+        $tagIds = $this->resolveTagIds($validated['tags'] ?? [], $validated['new_tags'] ?? []);
+        if (! empty($tagIds)) {
+            $article->tags()->sync($tagIds);
         }
 
         return redirect()->route('admin.articles.index')
@@ -126,6 +129,8 @@ class ArticleController extends Controller
             'is_breaking' => 'nullable|boolean',
             'tags' => 'nullable|array',
             'tags.*' => 'exists:tags,id',
+            'new_tags' => 'nullable|array',
+            'new_tags.*' => 'string|max:50',
         ]);
 
         if ($request->hasFile('thumbnail')) {
@@ -160,10 +165,40 @@ class ArticleController extends Controller
             'published_at' => $publishedAt,
         ]);
 
-        $article->tags()->sync($validated['tags'] ?? []);
+        $tagIds = $this->resolveTagIds($validated['tags'] ?? [], $validated['new_tags'] ?? []);
+        $article->tags()->sync($tagIds);
 
         return redirect()->route('admin.articles.index')
             ->with('status', 'Artikel berita berhasil diperbarui.');
+    }
+
+    /**
+     * Menggabungkan tagar terpilih dan membuat tagar baru jika belum ada.
+     */
+    private function resolveTagIds(array $existingIds, array $newTags): array
+    {
+        $ids = collect($existingIds)->map(fn ($id) => (int) $id);
+
+        foreach ($newTags as $rawTag) {
+            $cleanName = trim(preg_replace('/\s+/', ' ', ltrim((string) $rawTag, '#')));
+            if ($cleanName === '') {
+                continue;
+            }
+
+            $slug = Str::slug($cleanName);
+            if ($slug === '') {
+                continue;
+            }
+
+            $tag = Tag::firstOrCreate(
+                ['slug' => $slug],
+                ['name' => $cleanName]
+            );
+
+            $ids->push($tag->id);
+        }
+
+        return $ids->unique()->values()->all();
     }
 
     /**
@@ -269,5 +304,122 @@ class ArticleController extends Controller
             'urls' => $urls,
             'caption' => trim((string) ($validated['caption'] ?? '')),
         ]);
+    }
+
+    public function fetchLinkPreview(Request $request)
+    {
+        $validated = $request->validate([
+            'url' => ['required', 'url', 'max:2000'],
+        ], [
+            'url.required' => 'Masukkan URL terlebih dahulu.',
+            'url.url' => 'Format URL tidak valid.',
+        ]);
+
+        $url = trim($validated['url']);
+        $parts = parse_url($url);
+        $scheme = strtolower($parts['scheme'] ?? '');
+        $host = strtolower($parts['host'] ?? '');
+
+        if (! in_array($scheme, ['http', 'https'], true) || $host === '') {
+            return response()->json([
+                'message' => 'Hanya tautan HTTP atau HTTPS yang didukung.',
+            ], 422);
+        }
+
+        // Cegah akses ke IP lokal / private network (SSRF protection)
+        $ip = gethostbyname($host);
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            return response()->json([
+                'message' => 'Alamat URL internal tidak diizinkan.',
+            ], 422);
+        }
+
+        try {
+            $context = stream_context_create([
+                'http' => [
+                    'timeout' => 6,
+                    'user_agent' => 'Mozilla/5.0 (compatible; SMAN1PareBot/1.0)',
+                    'follow_location' => 1,
+                    'max_redirects' => 4,
+                ],
+                'ssl' => [
+                    'verify_peer' => true,
+                    'verify_peer_name' => true,
+                ],
+            ]);
+
+            $html = @file_get_contents($url, false, $context);
+            if (! is_string($html) || $html === '') {
+                return response()->json([
+                    'title' => $host,
+                    'description' => $url,
+                    'image' => null,
+                    'domain' => $host,
+                    'url' => $url,
+                ]);
+            }
+
+            $previousUseErrors = libxml_use_internal_errors(true);
+            $dom = new \DOMDocument;
+            $dom->loadHTML('<?xml encoding="utf-8" ?>'.$html);
+            libxml_clear_errors();
+            libxml_use_internal_errors($previousUseErrors);
+
+            $xpath = new \DOMXPath($dom);
+
+            $getMeta = function (array $queries) use ($xpath): ?string {
+                foreach ($queries as $q) {
+                    $nodes = $xpath->query($q);
+                    if ($nodes && $nodes->length > 0) {
+                        $val = trim((string) $nodes->item(0)->nodeValue);
+                        if ($val !== '') {
+                            return $val;
+                        }
+                    }
+                }
+
+                return null;
+            };
+
+            $title = $getMeta([
+                "//meta[@property='og:title']/@content",
+                "//meta[@name='twitter:title']/@content",
+                '//title',
+            ]) ?? $host;
+
+            $description = $getMeta([
+                "//meta[@property='og:description']/@content",
+                "//meta[@name='description']/@content",
+                "//meta[@name='twitter:description']/@content",
+            ]);
+
+            $image = $getMeta([
+                "//meta[@property='og:image']/@content",
+                "//meta[@name='twitter:image']/@content",
+            ]);
+
+            if ($image && ! Str::startsWith($image, ['http://', 'https://'])) {
+                $base = $scheme.'://'.$host.($parts['port'] ?? '' ? ':'.$parts['port'] : '');
+                $image = str_starts_with($image, '/')
+                    ? $base.$image
+                    : $base.'/'.ltrim($image, '/');
+            }
+
+            return response()->json([
+                'title' => Str::limit($title, 140),
+                'description' => $description ? Str::limit($description, 180) : null,
+                'image' => $image,
+                'domain' => $host,
+                'url' => $url,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'title' => $host,
+                'description' => $url,
+                'image' => null,
+                'domain' => $host,
+                'url' => $url,
+            ]);
+        }
     }
 }

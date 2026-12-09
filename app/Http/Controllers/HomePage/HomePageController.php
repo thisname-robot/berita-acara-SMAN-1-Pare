@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\HomePage;
 
 use App\Http\Controllers\Controller;
+use App\Models\AcademicCalendar;
 use App\Models\Article;
 use App\Models\Category;
 use Illuminate\Http\Request;
@@ -66,6 +67,12 @@ class HomePageController extends Controller
             ->breaking()
             ->latest('published_at')
             ->take(3)
+            ->get();
+
+        $upcomingEvents = AcademicCalendar::whereDate('start_date', '>=', now()->toDateString())
+            ->orWhereDate('end_date', '>=', now()->toDateString())
+            ->orderBy('start_date', 'asc')
+            ->take(4)
             ->get();
 
         return view('pages.berita-artikel', [

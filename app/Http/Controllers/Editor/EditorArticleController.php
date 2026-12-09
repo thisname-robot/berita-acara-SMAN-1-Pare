@@ -16,7 +16,7 @@ class EditorArticleController extends Controller
     public function review(Article $article)
     {
         $user = Auth::user();
-        abort_if(!in_array($user->role, ['editor', 'admin']), 403);
+        abort_if(! in_array($user->role, ['editor', 'admin']), 403);
 
         $article->load(['user', 'category', 'tags']);
         $categories = Category::orderBy('name')->get();
@@ -29,19 +29,22 @@ class EditorArticleController extends Controller
     public function processReview(Request $request, Article $article)
     {
         $user = Auth::user();
-        abort_if(!in_array($user->role, ['editor', 'admin']), 403);
+        abort_if(! in_array($user->role, ['editor', 'admin']), 403);
 
         $validated = $request->validate([
-            'title'         => 'required|string|max:200',
-            'category_id'   => 'required|exists:categories,id',
-            'excerpt'       => 'nullable|string|max:500',
-            'content'       => 'required|string',
-            'thumbnail'     => 'nullable|image|mimes:jpg,jpeg,png,webp|max:3072',
-            'tags'          => 'nullable|string|max:255',
-            'decision'      => 'required|in:approve,revise',
+            'title' => 'required|string|max:200',
+            'category_id' => 'required|exists:categories,id',
+            'excerpt' => 'nullable|string|max:500',
+            'content' => 'required|string',
+            'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:3072',
+            'tag_ids' => 'nullable|array',
+            'tag_ids.*' => 'exists:tags,id',
+            'new_tags' => 'nullable|array',
+            'new_tags.*' => 'nullable|string|max:60',
+            'decision' => 'required|in:approve,revise',
             'revision_note' => 'required_if:decision,revise|nullable|string|max:1000',
-            'is_headline'   => 'nullable|boolean',
-            'is_breaking'   => 'nullable|boolean',
+            'is_headline' => 'nullable|boolean',
+            'is_breaking' => 'nullable|boolean',
         ], [
             'revision_note.required_if' => 'Catatan revisi wajib diisi jika naskah dikembalikan ke jurnalis.',
         ]);
@@ -55,7 +58,7 @@ class EditorArticleController extends Controller
         }
 
         $plainText = trim(preg_replace('/\s+/', ' ', strip_tags($validated['content'])));
-        $excerpt = !empty($validated['excerpt'])
+        $excerpt = ! empty($validated['excerpt'])
             ? $validated['excerpt']
             : Str::limit($plainText, 180);
 
@@ -73,38 +76,59 @@ class EditorArticleController extends Controller
             }
 
             $article->update([
-                'category_id'   => $validated['category_id'],
-                'title'         => $validated['title'],
-                'excerpt'       => $excerpt,
-                'content'       => $validated['content'],
-                'thumbnail'     => $thumbnailPath,
-                'status'        => 'published',
+                'category_id' => $validated['category_id'],
+                'title' => $validated['title'],
+                'excerpt' => $excerpt,
+                'content' => $validated['content'],
+                'thumbnail' => $thumbnailPath,
+                'status' => 'published',
                 'revision_note' => null,
-                'is_headline'   => $isHeadline,
-                'is_breaking'   => $isBreaking,
-                'read_time'     => $readMinutes . ' menit baca',
-                'published_at'  => $article->published_at ?? now(),
+                'is_headline' => $isHeadline,
+                'is_breaking' => $isBreaking,
+                'read_time' => $readMinutes.' menit baca',
+                'published_at' => $article->published_at ?? now(),
             ]);
 
-            $statusMessage = 'Berita "' . $article->title . '" berhasil disetujui dan diterbitkan ke portal utama.';
+            $statusMessage = 'Berita "'.$article->title.'" berhasil disetujui dan diterbitkan ke portal utama.';
         } else {
             $article->update([
-                'category_id'   => $validated['category_id'],
-                'title'         => $validated['title'],
-                'excerpt'       => $excerpt,
-                'content'       => $validated['content'],
-                'thumbnail'     => $thumbnailPath,
-                'status'        => 'revision_needed',
+                'category_id' => $validated['category_id'],
+                'title' => $validated['title'],
+                'excerpt' => $excerpt,
+                'content' => $validated['content'],
+                'thumbnail' => $thumbnailPath,
+                'status' => 'revision_needed',
                 'revision_note' => $validated['revision_note'],
-                'is_headline'   => false,
-                'is_breaking'   => false,
-                'read_time'     => $readMinutes . ' menit baca',
+                'is_headline' => false,
+                'is_breaking' => false,
+                'read_time' => $readMinutes.' menit baca',
             ]);
 
-            $statusMessage = 'Naskah "' . $article->title . '" dikembalikan ke jurnalis dengan catatan revisi.';
+            $statusMessage = 'Naskah "'.$article->title.'" dikembalikan ke jurnalis dengan catatan revisi.';
         }
 
-        $this->syncTags($article, $validated['tags'] ?? '');
+        $existingTagIds = collect($validated['tag_ids'] ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $newTagIds = collect($validated['new_tags'] ?? [])
+            ->map(function ($name) {
+                $cleaned = preg_replace('/\s+/', ' ', trim(ltrim((string) $name, '#')));
+                if ($cleaned === '') {
+                    return null;
+                }
+
+                return Tag::firstOrCreate(
+                    ['slug' => Str::slug($cleaned)],
+                    ['name' => $cleaned]
+                )->id;
+            })
+            ->filter()
+            ->unique()
+            ->take(8)
+            ->all();
+
+        $article->tags()->sync(array_values(array_unique(array_merge($existingTagIds, $newTagIds))));
 
         return redirect()->route('editor.dashboard')->with('status', $statusMessage);
     }
@@ -112,11 +136,11 @@ class EditorArticleController extends Controller
     public function toggleFlags(Request $request, Article $article)
     {
         $user = Auth::user();
-        abort_if(!in_array($user->role, ['editor', 'admin']), 403);
+        abort_if(! in_array($user->role, ['editor', 'admin']), 403);
         abort_if($article->status !== 'published', 422, 'Hanya berita yang sudah tayang yang dapat dijadikan Headline atau Breaking.');
 
         if ($request->has('toggle_headline')) {
-            $nextState = !$article->is_headline;
+            $nextState = ! $article->is_headline;
             if ($nextState) {
                 Article::where('id', '!=', $article->id)->update(['is_headline' => false]);
             }
@@ -124,16 +148,16 @@ class EditorArticleController extends Controller
         }
 
         if ($request->has('toggle_breaking')) {
-            $article->update(['is_breaking' => !$article->is_breaking]);
+            $article->update(['is_breaking' => ! $article->is_breaking]);
         }
 
-        return back()->with('status', 'Status sorotan berita "' . $article->title . '" berhasil diperbarui.');
+        return back()->with('status', 'Status sorotan berita "'.$article->title.'" berhasil diperbarui.');
     }
 
     private function syncTags(Article $article, string $rawTags): void
     {
         $tagNames = collect(explode(',', $rawTags))
-            ->map(fn($item) => trim(ltrim($item, '#')))
+            ->map(fn ($item) => trim(ltrim($item, '#')))
             ->filter()
             ->unique()
             ->take(8);

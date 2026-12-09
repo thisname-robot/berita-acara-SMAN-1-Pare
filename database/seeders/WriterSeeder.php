@@ -16,8 +16,8 @@ class WriterSeeder extends Seeder
         $writers = [
             [
                 'name' => 'Jurnalis SMAN 1 Pare',
-                'email' => 'jurnalis@gmail.com',
-                'password' => Hash::make('jurnalis123'),
+                'email' => 'writer@gmail.com',
+                'password' => Hash::make('writer123'),
                 'role' => 'writer',
             ]
         ];

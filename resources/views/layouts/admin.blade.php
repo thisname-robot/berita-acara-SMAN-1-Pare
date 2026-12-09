@@ -203,6 +203,21 @@
                             </li>
                         @endif
 
+                        @if (Route::has('admin.categories.index'))
+                            <li>
+                                <a href="{{ route('admin.kalender.index') }}"
+                                    @if (request()->routeIs('admin.kalender.*')) aria-current="page" @endif
+                                    class="min-h-[44px] px-3 py-2.5 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors {{ request()->routeIs('admin.kalender.*') ? 'bg-[#0F172A] text-white' : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]' }}">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
+                                        stroke-width="1.75" stroke="currentColor" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+                                    </svg>
+                                    <span>Kalender Akademik</span>
+                                </a>
+                            </li>
+                        @endif
+
                         <!-- menus -->
                         @if (Route::has('admin.settings.index'))
                             <li>

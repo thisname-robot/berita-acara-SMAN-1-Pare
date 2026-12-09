@@ -43,6 +43,23 @@
         .no-scroll {
             overflow: hidden;
         }
+
+        .article-content ul {
+            list-style-type: disc;
+            padding-left: 1.5rem;
+            margin: 0.75rem 0;
+        }
+
+        .article-content ol {
+            list-style-type: decimal;
+            padding-left: 1.5rem;
+            margin: 0.75rem 0;
+        }
+
+        .article-content p,
+        .article-content div {
+            margin-bottom: 0.875rem;
+        }
     </style>
     <script src="https://cdn.tailwindcss.com"></script>
     <script id="tailwind-config">
@@ -51,58 +68,68 @@
             theme: {
                 extend: {
                     colors: {
-                        "palette-orange": "#ff933e",
-                        "palette-amber": "#ffcb56",
-                        "palette-cream": "#ffe9a9",
-                        "palette-sky": "#73a5ca",
+                        // Custom Palette berdasarkan Logo SMAN 1 Pare
+                        "palette-blue": "#00a8e8",
+                        "palette-gold": "#f4e01c",
+                        "palette-red": "#d62828",
+                        "palette-sky": "#d9f2fc",
 
-                        "secondary-fixed": "#e6f0f8",
-                        surface: "#fffdf8",
-                        background: "#fffdf8",
-                        "primary-fixed-dim": "#ffcb56",
-                        primary: "#ff933e",
-                        "on-tertiary": "#18181b",
-                        "on-primary": "#18181b",
-                        "on-surface-variant": "#4b5563",
-                        "tertiary-fixed-dim": "#ffcb56",
-                        "primary-fixed": "#ffe9a9",
-                        "surface-container-high": "#f4efe2",
-                        "on-secondary": "#0f172a",
-                        "surface-container": "#f7f3e8",
-                        "inverse-on-surface": "#fffdf8",
-                        "surface-container-highest": "#ffe9a9",
-                        "surface-dim": "#ece6d8",
-                        "on-error-container": "#93000a",
-                        tertiary: "#73a5ca",
-                        "outline-variant": "#e6dcc2",
-                        "tertiary-fixed": "#e6f0f8",
-                        "on-secondary-fixed": "#0f2942",
-                        "on-primary-container": "#18181b",
-                        "secondary-container": "#e6f0f8",
-                        "surface-tint": "#ff933e",
-                        "on-background": "#191c1e",
-                        "primary-container": "#ffcb56",
+                        // Primary (Biru Perisai)
+                        primary: "#0096d6",
+                        "on-primary": "#ffffff",
+                        "primary-container": "#bce8fb",
+                        "on-primary-container": "#00293d",
+                        "primary-fixed": "#bce8fb",
+                        "primary-fixed-dim": "#5ec8f4",
+                        "on-primary-fixed": "#001e2e",
+                        "on-primary-fixed-variant": "#004c6e",
+                        "inverse-primary": "#5ec8f4",
+
+                        // Secondary (Kuning Emas Sayap)
+                        secondary: "#e5cf00",
+                        "on-secondary": "#18181b",
+                        "secondary-container": "#fcf6b1",
+                        "on-secondary-container": "#2e2900",
+                        "secondary-fixed": "#fcf6b1",
+                        "secondary-fixed-dim": "#f4e01c",
+                        "on-secondary-fixed": "#1f1c00",
+                        "on-secondary-fixed-variant": "#474000",
+
+                        // Tertiary (Merah Nyala Api)
+                        tertiary: "#d62828",
+                        "on-tertiary": "#ffffff",
+                        "tertiary-container": "#ffdada",
+                        "on-tertiary-container": "#410002",
+                        "tertiary-fixed": "#ffdada",
+                        "tertiary-fixed-dim": "#ffb3b3",
+                        "on-tertiary-fixed": "#410002",
+                        "on-tertiary-fixed-variant": "#7a0a0a",
+
+                        // Background & Surface (Putih Buku & Tint Biru Lembut)
+                        background: "#f8fcff",
+                        "on-background": "#12181f",
+                        surface: "#f8fcff",
+                        "on-surface": "#12181f",
+                        "surface-variant": "#e2eef5",
+                        "on-surface-variant": "#425261",
+                        "surface-dim": "#d8e6ef",
+                        "surface-bright": "#ffffff",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-low": "#f1f8fc",
+                        "surface-container": "#eaf3f9",
+                        "surface-container-high": "#e2eef5",
+                        "surface-container-highest": "#d7e7f0",
+                        "surface-tint": "#0096d6",
+                        "inverse-surface": "#18222c",
+                        "inverse-on-surface": "#f1f8fc",
+
+                        // Outline & Error
+                        outline: "#6d7f8e",
+                        "outline-variant": "#c2d4e0",
                         error: "#ba1a1a",
                         "on-error": "#ffffff",
-                        "secondary-fixed-dim": "#73a5ca",
-                        "inverse-surface": "#1e293b",
-                        "surface-container-lowest": "#ffffff",
-                        "surface-container-low": "#fff8e6",
-                        "inverse-primary": "#ffcb56",
-                        "on-secondary-container": "#1e3a52",
-                        "surface-bright": "#fffdf8",
                         "error-container": "#ffdad6",
-                        secondary: "#73a5ca",
-                        "on-surface": "#191c1e",
-                        "on-primary-fixed-variant": "#3d2408",
-                        "on-tertiary-fixed-variant": "#0f2942",
-                        "on-primary-fixed": "#18181b",
-                        "surface-variant": "#f3ead4",
-                        "on-tertiary-container": "#0f2942",
-                        "on-tertiary-fixed": "#0f172a",
-                        outline: "#7c7362",
-                        "on-secondary-fixed-variant": "#1e3a52",
-                        "tertiary-container": "#73a5ca",
+                        "on-error-container": "#93000a",
                     },
                     borderRadius: {
                         DEFAULT: "0.25rem",
@@ -215,7 +242,7 @@
         @yield('content')
     </main>
 
-    @if($showFooter ?? true)
+    @if ($showFooter ?? true)
         @include('partials.footer')
     @endif
     @include('partials.scripts')

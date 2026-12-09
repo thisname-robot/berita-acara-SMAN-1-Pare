@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             WriterSeeder::class,
             AdminSeeder::class,
+            EditorSeeder::class,
         ]);
     }
 }
