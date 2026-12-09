@@ -61,7 +61,7 @@ class WriterArticleController extends Controller
         $slug = $baseSlug ?: 'berita';
         $counter = 1;
         while (Article::where('slug', $slug)->exists()) {
-            $slug = ($baseSlug ?: 'berita').'-'.$counter++;
+            $slug = ($baseSlug ?: 'berita') . '-' . $counter++;
         }
 
         $plainText = trim(preg_replace('/\s+/', ' ', strip_tags($validated['content'])));
@@ -87,7 +87,7 @@ class WriterArticleController extends Controller
                 'is_headline' => false,
                 'is_breaking' => false,
                 'views_count' => 0,
-                'read_time' => $readMinutes.' menit baca',
+                'read_time' => $readMinutes . ' menit baca',
                 'published_at' => null,
             ]);
 
@@ -97,8 +97,8 @@ class WriterArticleController extends Controller
         });
 
         $message = $status === 'pending'
-            ? 'Berita "'.$article->title.'" berhasil diajukan ke meja redaksi (Pending Review).'
-            : 'Draf berita "'.$article->title.'" berhasil disimpan.';
+            ? 'Berita "' . $article->title . '" berhasil diajukan ke meja redaksi (Pending Review).'
+            : 'Draf berita "' . $article->title . '" berhasil disimpan.';
 
         return redirect()->route('writer.dashboard')->with('status', $message);
     }
@@ -158,15 +158,15 @@ class WriterArticleController extends Controller
                 'content' => $validated['content'],
                 'thumbnail' => $thumbnailPath,
                 'status' => $status,
-                'read_time' => $readMinutes.' menit baca',
+                'read_time' => $readMinutes . ' menit baca',
             ]);
 
             $this->syncTagsFromInput($article, $validated['tags'] ?? '');
         });
 
         $message = $status === 'pending'
-            ? 'Perubahan pada "'.$article->title.'" berhasil dikirim ulang untuk review redaksi.'
-            : 'Draf "'.$article->title.'" berhasil diperbarui.';
+            ? 'Perubahan pada "' . $article->title . '" berhasil dikirim ulang untuk review redaksi.'
+            : 'Draf "' . $article->title . '" berhasil diperbarui.';
 
         return redirect()->route('writer.dashboard')->with('status', $message);
     }
@@ -237,7 +237,36 @@ class WriterArticleController extends Controller
         $path = $request->file('image')->store('articles/content', 'public');
 
         return response()->json([
-            'url' => asset('storage/'.$path),
+            'url' => asset('storage/' . $path),
+            'caption' => trim((string) ($validated['caption'] ?? '')),
+        ]);
+    }
+
+    public function uploadInlineImages(Request $request)
+    {
+        $user = Auth::user();
+        abort_if($user->role !== 'writer', 403, 'Akses khusus untuk Jurnalis / Writer.');
+
+        $validated = $request->validate([
+            'images' => 'required|array|min:1|max:3',
+            'images.*' => 'required|image|mimes:jpg,jpeg,png,webp|max:3072',
+            'caption' => 'nullable|string|max:200',
+        ], [
+            'images.required' => 'Pilih minimal 1 file foto dokumentasi terlebih dahulu.',
+            'images.max' => 'Maksimal 3 foto dalam satu baris sejajar.',
+            'images.*.image' => 'Setiap file yang diunggah harus berupa gambar.',
+            'images.*.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WebP.',
+            'images.*.max' => 'Ukuran setiap foto dokumentasi maksimal 3 MB.',
+        ]);
+
+        $urls = [];
+        foreach ($request->file('images', []) as $file) {
+            $path = $file->store('articles/content', 'public');
+            $urls[] = asset('storage/' . $path);
+        }
+
+        return response()->json([
+            'urls' => $urls,
             'caption' => trim((string) ($validated['caption'] ?? '')),
         ]);
     }

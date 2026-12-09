@@ -2,131 +2,120 @@
 
 @php
     $isEdit = isset($article);
+    $selectedTagNames = collect(old('tags', $isEdit ? $article->tags->pluck('name')->toArray() : []))
+        ->map(fn($tag) => is_string($tag) ? explode(',', $tag) : [$tag])
+        ->flatten()
+        ->map(fn($tag) => trim(ltrim((string) $tag, '#')))
+        ->filter()
+        ->unique()
+        ->values()
+        ->all();
 @endphp
 
 @section('title', ($isEdit ? 'Sunting Berita' : 'Tulis Berita Baru') . ' - Ruang Jurnalis SMAN 1 Pare')
+@section('breadcrumb', $isEdit ? 'Sunting Naskah' : 'Tulis Berita Baru')
 
-@section('content')
-    <div class="w-full min-h-screen bg-surface pb-space-xl" x-data="{
-        previewUrl: '{{ $isEdit && $article->thumbnail ? $article->thumbnail_url : '' }}',
-        contentText: @js(old('content', $isEdit ? $article->content : '')),
-        tagInput: @js(old('tags', $isEdit ? $selectedTags ?? '' : '')),
-        editorTab: 'write',
-        imageModalOpen: false,
-        inlineCaption: '',
-        inlineUploading: false,
-        inlineError: '',
-        handleFileChange(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                this.previewUrl = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        },
-        appendTag(tagName) {
-            const clean = tagName.replace(/^#/, '').trim();
-            if (!clean) return;
-            const current = this.tagInput ?
-                this.tagInput.split(',').map(t => t.trim()).filter(Boolean) :
-                [];
-            if (!current.some(t => t.toLowerCase() === clean.toLowerCase())) {
-                current.push(clean);
-                this.tagInput = current.join(', ');
-            }
-        },
-        wrapSelection(openTag, closeTag) {
-            const textarea = this.$refs.contentEditor;
-            if (!textarea) return;
-            const start = textarea.selectionStart;
-            const end = textarea.selectionEnd;
-            const selected = this.contentText.substring(start, end);
-            const replacement = openTag + (selected || 'teks') + closeTag;
-            this.contentText =
-                this.contentText.substring(0, start) +
-                replacement +
-                this.contentText.substring(end);
-            this.$nextTick(() => {
-                textarea.focus();
-                textarea.setSelectionRange(start + openTag.length, start + openTag.length + (selected || 'teks').length);
-            });
-        },
-        insertAtCursor(snippet) {
-            const textarea = this.$refs.contentEditor;
-            if (!textarea) {
-                this.contentText += '\n' + snippet;
-                return;
-            }
-            const start = textarea.selectionStart ?? this.contentText.length;
-            const end = textarea.selectionEnd ?? this.contentText.length;
-            this.contentText =
-                this.contentText.substring(0, start) +
-                snippet +
-                this.contentText.substring(end);
-            this.$nextTick(() => {
-                textarea.focus();
-                const nextPos = start + snippet.length;
-                textarea.setSelectionRange(nextPos, nextPos);
-            });
-        },
-        escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        },
-        async uploadInlinePhoto() {
-            const fileInput = this.$refs.inlinePhotoInput;
-            if (!fileInput || !fileInput.files.length) {
-                this.inlineError = 'Pilih file foto dokumentasi terlebih dahulu.';
-                return;
-            }
+@push('styles')
+    <style>
+        .word-editor {
+            min-height: 340px;
+            outline: none;
+        }
 
-            this.inlineUploading = true;
-            this.inlineError = '';
+        .word-editor:empty::before {
+            content: attr(data-placeholder);
+            color: #94A3B8;
+            pointer-events: none;
+            display: block;
+        }
 
-            const formData = new FormData();
-            formData.append('image', fileInput.files[0]);
-            formData.append('caption', this.inlineCaption);
+        .word-editor p,
+        .word-editor div:not(.embed-video-wrapper):not(.link-preview-card) {
+            margin-bottom: 0.75rem;
+            line-height: 1.65;
+        }
 
-            try {
-                const response = await fetch('{{ route('writer.articles.upload-image') }}', {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
-                        'Accept': 'application/json'
-                    },
-                    body: formData
-                });
+        .word-editor ul {
+            list-style-type: disc;
+            padding-left: 1.5rem;
+            margin: 0.75rem 0;
+        }
 
-                const data = await response.json();
+        .word-editor ol {
+            list-style-type: decimal;
+            padding-left: 1.5rem;
+            margin: 0.75rem 0;
+        }
 
-                if (!response.ok) {
-                    this.inlineError = data.message || (data.errors && data.errors.image ? data.errors.image[0] : 'Gagal mengunggah foto.');
-                    return;
-                }
+        .word-editor li {
+            margin-bottom: 0.25rem;
+        }
 
-                const safeAlt = this.escapeHtml(data.caption || 'Dokumentasi kegiatan SMAN 1 Pare');
-                const captionHtml = data.caption ?
-                    `\n  <figcaption class=&quot;text-xs text-center text-gray-500 mt-2&quot;>${this.escapeHtml(data.caption)}</figcaption>` :
-                    '';
+        .word-editor figcaption {
+            margin-top: 0.5rem;
+            font-size: 0.75rem;
+            line-height: 1.5;
+            text-align: center;
+            color: #64748B;
+        }
 
-                const figureHtml = `\n<figure class=&quot;my-5&quot;>\n  <img src=&quot;${data.url}&quot; alt=&quot;${safeAlt}&quot; class=&quot;w-full rounded-xl object-cover&quot; />${captionHtml}\n</figure>\n`;
+        .word-editor .embed-video-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            margin: 1rem 0;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            background: #0F172A;
+        }
 
-                this.editorTab = 'write';
-                this.$nextTick(() => this.insertAtCursor(figureHtml));
+        .word-editor .embed-video-wrapper iframe {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
 
-                fileInput.value = '';
-                this.inlineCaption = '';
-                this.imageModalOpen = false;
-            } catch (error) {
-                this.inlineError = 'Terjadi gangguan koneksi saat mengunggah foto.';
-            } finally {
-                this.inlineUploading = false;
+        .word-editor .link-preview-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin: 1rem 0;
+            padding: 0.875rem;
+            border: 1px solid #E2E8F0;
+            border-radius: 0.625rem;
+            background: #F8FAFC;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        @media (min-width: 640px) {
+            .word-editor .link-preview-card {
+                flex-direction: row;
+                align-items: center;
             }
         }
-    }">
 
+        .word-editor .link-preview-thumb {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+            border-radius: 0.375rem;
+            background: #E2E8F0;
+        }
+
+        @media (min-width: 640px) {
+            .word-editor .link-preview-thumb {
+                width: 11rem;
+                flex-shrink: 0;
+            }
+        }
+    </style>
+@endpush
+
+@section('content')
+    <div class="w-full min-h-screen bg-surface pb-space-xl" x-data="writerArticleForm()">
         <!-- Top Header -->
         <section class="w-full bg-surface-container-low border-b border-outline-variant/50 py-space-lg">
             <div class="max-w-7xl mx-auto px-gutter-mobile lg:px-gutter flex flex-col gap-space-sm">
@@ -184,7 +173,7 @@
             @endif
 
             <form action="{{ $isEdit ? route('writer.articles.update', $article) : route('writer.articles.store') }}"
-                method="POST" enctype="multipart/form-data"
+                method="POST" enctype="multipart/form-data" @submit="syncContent()"
                 class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
                 @csrf
                 @if ($isEdit)
@@ -224,25 +213,25 @@
 
                         <div>
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                                <label for="content" class="font-label-md text-label-md text-on-surface font-semibold">
+                                <label class="font-label-md text-label-md text-on-surface font-semibold">
                                     Isi Naskah Berita <span class="text-error">*</span>
                                 </label>
 
                                 <div class="flex items-center gap-3">
-                                    <span class="text-xs text-on-surface-variant"
-                                        x-text="(contentText ? contentText.replace(/<[^>]*>/g, ' ').trim().split(/\s+/).filter(Boolean).length : 0) + ' kata'"></span>
+                                    <span class="text-xs font-medium text-on-surface-variant"
+                                        x-text="wordCount + ' kata'"></span>
                                     <div
                                         class="inline-flex rounded-lg bg-surface-container-low p-0.5 border border-outline-variant/60">
                                         <button type="button" @click="editorTab = 'write'"
                                             :class="editorTab === 'write' ?
-                                                'bg-surface-container-lowest text-on-surface shadow-xs font-semibold' :
+                                                'bg-surface-container-lowest text-on-surface shadow-2xs font-semibold' :
                                                 'text-on-surface-variant'"
                                             class="px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer">
                                             Tulis Naskah
                                         </button>
-                                        <button type="button" @click="editorTab = 'preview'"
+                                        <button type="button" @click="syncContent(); editorTab = 'preview'"
                                             :class="editorTab === 'preview' ?
-                                                'bg-surface-container-lowest text-on-surface shadow-xs font-semibold' :
+                                                'bg-surface-container-lowest text-on-surface shadow-2xs font-semibold' :
                                                 'text-on-surface-variant'"
                                             class="px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer">
                                             Pratinjau Hasil
@@ -251,62 +240,118 @@
                                 </div>
                             </div>
 
-                            {{-- Toolbar Pemformatan Cepat + Upload Foto Dokumentasi --}}
-                            <div
-                                class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-t-lg bg-surface-container-low border border-b-0 border-outline-variant">
+                            {{-- Toolbar Format Teks, Sematkan Link & Sisipkan Foto --}}
+                            <div x-show="editorTab === 'write'"
+                                class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-t-lg bg-surface-container-low border border-b-0 border-outline-variant">
                                 <div class="flex flex-wrap items-center gap-1">
-                                    <button type="button" @click="editorTab = 'write'; wrapSelection('<p>', '</p>')"
-                                        class="px-2.5 py-1 rounded text-xs font-semibold bg-surface-container-lowest hover:bg-surface-container-highest border border-outline-variant/60 text-on-surface cursor-pointer"
-                                        title="Paragraf">
-                                        &lt;p&gt; Paragraf
+                                    <button type="button" @mousedown.prevent="execCmd('bold')"
+                                        :class="activeStates.bold ? 'bg-primary text-on-primary' :
+                                            'hover:bg-surface-container-highest text-on-surface'"
+                                        title="Huruf Tebal (Ctrl+B)" class="p-1.5 rounded transition-colors cursor-pointer">
+                                        <span class="material-symbols-outlined text-[18px]"
+                                            aria-hidden="true">format_bold</span>
                                     </button>
-                                    <button type="button" @click="editorTab = 'write'; wrapSelection('<h2>', '</h2>')"
-                                        class="px-2.5 py-1 rounded text-xs font-semibold bg-surface-container-lowest hover:bg-surface-container-highest border border-outline-variant/60 text-on-surface cursor-pointer"
-                                        title="Subjudul">
-                                        H2 Subjudul
+                                    <button type="button" @mousedown.prevent="execCmd('italic')"
+                                        :class="activeStates.italic ? 'bg-primary text-on-primary' :
+                                            'hover:bg-surface-container-highest text-on-surface'"
+                                        title="Huruf Miring (Ctrl+I)"
+                                        class="p-1.5 rounded transition-colors cursor-pointer">
+                                        <span class="material-symbols-outlined text-[18px]"
+                                            aria-hidden="true">format_italic</span>
                                     </button>
-                                    <button type="button"
-                                        @click="editorTab = 'write'; wrapSelection('<strong>', '</strong>')"
-                                        class="px-2.5 py-1 rounded text-xs font-bold bg-surface-container-lowest hover:bg-surface-container-highest border border-outline-variant/60 text-on-surface cursor-pointer"
-                                        title="Tebal">
-                                        B
+                                    <button type="button" @mousedown.prevent="execCmd('underline')"
+                                        :class="activeStates.underline ? 'bg-primary text-on-primary' :
+                                            'hover:bg-surface-container-highest text-on-surface'"
+                                        title="Garis Bawah (Ctrl+U)" class="p-1.5 rounded transition-colors cursor-pointer">
+                                        <span class="material-symbols-outlined text-[18px]"
+                                            aria-hidden="true">format_underlined</span>
                                     </button>
-                                    <button type="button" @click="editorTab = 'write'; wrapSelection('<em>', '</em>')"
-                                        class="px-2.5 py-1 rounded text-xs italic bg-surface-container-lowest hover:bg-surface-container-highest border border-outline-variant/60 text-on-surface cursor-pointer"
-                                        title="Miring">
-                                        I
+
+                                    <span class="h-4 w-px bg-outline-variant mx-1" aria-hidden="true"></span>
+
+                                    <button type="button" @mousedown.prevent="execCmd('justifyLeft')"
+                                        :class="activeStates.justifyLeft ? 'bg-primary text-on-primary' :
+                                            'hover:bg-surface-container-highest text-on-surface'"
+                                        title="Rata Kiri (Align Left)"
+                                        class="p-1.5 rounded transition-colors cursor-pointer">
+                                        <span class="material-symbols-outlined text-[18px]"
+                                            aria-hidden="true">format_align_left</span>
                                     </button>
-                                    <button type="button"
-                                        @click="editorTab = 'write'; wrapSelection('<blockquote>', '</blockquote>')"
-                                        class="px-2.5 py-1 rounded text-xs font-semibold bg-surface-container-lowest hover:bg-surface-container-highest border border-outline-variant/60 text-on-surface cursor-pointer"
-                                        title="Kutipan / Wawancara">
-                                        Kutipan
+                                    <button type="button" @mousedown.prevent="execCmd('justifyCenter')"
+                                        :class="activeStates.justifyCenter ? 'bg-primary text-on-primary' :
+                                            'hover:bg-surface-container-highest text-on-surface'"
+                                        title="Rata Tengah (Align Center)"
+                                        class="p-1.5 rounded transition-colors cursor-pointer">
+                                        <span class="material-symbols-outlined text-[18px]"
+                                            aria-hidden="true">format_align_center</span>
                                     </button>
-                                    <button type="button"
-                                        @click="editorTab = 'write'; wrapSelection('<ul>\n  <li>', '</li>\n</ul>')"
-                                        class="px-2.5 py-1 rounded text-xs font-semibold bg-surface-container-lowest hover:bg-surface-container-highest border border-outline-variant/60 text-on-surface cursor-pointer"
-                                        title="Daftar Butir">
-                                        Daftar
+                                    <button type="button" @mousedown.prevent="execCmd('justifyRight')"
+                                        :class="activeStates.justifyRight ? 'bg-primary text-on-primary' :
+                                            'hover:bg-surface-container-highest text-on-surface'"
+                                        title="Rata Kanan (Align Right)"
+                                        class="p-1.5 rounded transition-colors cursor-pointer">
+                                        <span class="material-symbols-outlined text-[18px]"
+                                            aria-hidden="true">format_align_right</span>
+                                    </button>
+                                    <button type="button" @mousedown.prevent="execCmd('justifyFull')"
+                                        :class="activeStates.justifyFull ? 'bg-primary text-on-primary' :
+                                            'hover:bg-surface-container-highest text-on-surface'"
+                                        title="Rata Kiri-Kanan (Justify)"
+                                        class="p-1.5 rounded transition-colors cursor-pointer">
+                                        <span class="material-symbols-outlined text-[18px]"
+                                            aria-hidden="true">format_align_justify</span>
+                                    </button>
+
+                                    <span class="h-4 w-px bg-outline-variant mx-1" aria-hidden="true"></span>
+
+                                    <button type="button" @mousedown.prevent="execCmd('insertUnorderedList')"
+                                        :class="activeStates.insertUnorderedList ? 'bg-primary text-on-primary' :
+                                            'hover:bg-surface-container-highest text-on-surface'"
+                                        title="Daftar Bullet" class="p-1.5 rounded transition-colors cursor-pointer">
+                                        <span class="material-symbols-outlined text-[18px]"
+                                            aria-hidden="true">format_list_bulleted</span>
+                                    </button>
+                                    <button type="button" @mousedown.prevent="execCmd('insertOrderedList')"
+                                        :class="activeStates.insertOrderedList ? 'bg-primary text-on-primary' :
+                                            'hover:bg-surface-container-highest text-on-surface'"
+                                        title="Daftar Bernomor (Numbering)"
+                                        class="p-1.5 rounded transition-colors cursor-pointer">
+                                        <span class="material-symbols-outlined text-[18px]"
+                                            aria-hidden="true">format_list_numbered</span>
                                     </button>
                                 </div>
 
-                                {{-- Tombol Upload Foto Dokumentasi Kegiatan --}}
-                                <button type="button" @click="inlineError = ''; imageModalOpen = true"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-secondary-fixed hover:bg-secondary text-on-secondary-fixed transition-colors cursor-pointer">
-                                    <span class="material-symbols-outlined text-[16px]"
-                                        aria-hidden="true">add_a_photo</span>
-                                    <span>Sisipkan Foto Dokumentasi</span>
-                                </button>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <button type="button"
+                                        @click="saveSelection(); linkError = ''; linkUrlInput = ''; linkModalOpen = true"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-highest text-on-surface text-xs font-semibold transition-colors cursor-pointer">
+                                        <span class="material-symbols-outlined text-[16px]"
+                                            aria-hidden="true">smart_display</span>
+                                        <span>Sematkan Link</span>
+                                    </button>
+
+                                    <button type="button"
+                                        @click="saveSelection(); inlineError = ''; imageModalOpen = true"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-secondary-fixed hover:bg-secondary text-on-secondary-fixed text-xs font-semibold transition-colors cursor-pointer">
+                                        <span class="material-symbols-outlined text-[16px]"
+                                            aria-hidden="true">add_a_photo</span>
+                                        <span>Sisipkan Foto</span>
+                                    </button>
+                                </div>
                             </div>
 
-                            {{-- Area Editor Teks --}}
-                            <textarea x-show="editorTab === 'write'" x-ref="contentEditor" x-model="contentText" id="content" name="content"
-                                rows="14" required placeholder="Tuliskan berita secara lengkap, kronologis, dan faktual..."
-                                class="w-full rounded-b-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 text-sm leading-relaxed text-on-surface placeholder:text-outline focus:outline-none focus:border-primary font-mono"></textarea>
+                            {{-- Kanvas Editor WYSIWYG --}}
+                            <div x-show="editorTab === 'write'" x-ref="editor" contenteditable="true"
+                                data-placeholder="Tuliskan berita secara lengkap, kronologis, dan faktual, atau tempel tautan YouTube / website..."
+                                @keydown.tab.prevent="handleTabKey($event)" @input="syncContent(); updateToolbarState()"
+                                @keyup="updateToolbarState()" @mouseup="updateToolbarState()"
+                                @focus="updateToolbarState()" @paste="handlePaste($event)"
+                                class="word-editor w-full rounded-b-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 text-sm leading-relaxed text-on-surface focus:outline-none focus:border-primary">
+                            </div>
 
                             {{-- Area Pratinjau Visual Artikel & Foto Dokumentasi --}}
                             <div x-show="editorTab === 'preview'" x-cloak
-                                class="w-full min-h-[340px] rounded-b-lg border border-outline-variant bg-surface-container-lowest px-5 py-4 prose max-w-none text-sm leading-relaxed text-on-surface">
+                                class="word-editor w-full min-h-[340px] rounded-xl border border-outline-variant bg-surface-container-lowest px-5 py-4 prose max-w-none text-sm leading-relaxed text-on-surface">
                                 <template x-if="contentText && contentText.trim().length > 0">
                                     <div x-html="contentText"></div>
                                 </template>
@@ -315,6 +360,8 @@
                                         dipratinjau.</p>
                                 </template>
                             </div>
+
+                            <input type="hidden" name="content" x-model="contentText">
                         </div>
                     </div>
                 </div>
@@ -343,14 +390,39 @@
                         </div>
 
                         <div>
-                            <label for="tags"
+                            <label for="custom_tag_input"
                                 class="block font-label-md text-label-md text-on-surface font-semibold mb-1.5">
                                 Tagar / Kata Kunci
                             </label>
-                            <input type="text" id="tags" name="tags" x-model="tagInput"
-                                placeholder="Contoh: Prestasi, OSIS, LKS2026"
-                                class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary">
-                            <p class="mt-1 text-xs text-on-surface-variant">Pisahkan beberapa tagar dengan koma (,).</p>
+
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" id="custom_tag_input" x-model="newTagInput"
+                                    @keydown.enter.prevent="addCustomTag()" @keydown.comma.prevent="addCustomTag()"
+                                    placeholder="Ketik tagar lalu Enter..."
+                                    class="flex-1 rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-primary">
+                                <button type="button" @click="addCustomTag()"
+                                    class="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold transition-colors cursor-pointer">
+                                    Tambah
+                                </button>
+                            </div>
+
+                            <input type="hidden" name="tags" :value="selectedTags.join(', ')">
+
+                            <template x-if="selectedTags.length > 0">
+                                <div class="mt-2 flex flex-wrap gap-1.5">
+                                    <template x-for="(tag, index) in selectedTags" :key="tag">
+                                        <span
+                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-container-highest text-on-surface text-xs font-medium">
+                                            <span x-text="'#' + tag"></span>
+                                            <button type="button" @click="removeTag(index)"
+                                                class="text-on-surface-variant hover:text-error font-bold leading-none cursor-pointer"
+                                                aria-label="Hapus tagar">
+                                                &times;
+                                            </button>
+                                        </span>
+                                    </template>
+                                </div>
+                            </template>
 
                             @if (isset($tags) && $tags->isNotEmpty())
                                 <div class="mt-2.5 flex flex-wrap gap-1.5">
@@ -419,7 +491,62 @@
             </form>
         </div>
 
-        <!-- Modal Upload Foto Dokumentasi Kegiatan -->
+        {{-- Modal Sematkan Link / Video YouTube --}}
+        <div x-show="linkModalOpen" x-cloak @keydown.escape.window="linkModalOpen = false"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/50 backdrop-blur-[2px]"
+            role="dialog" aria-modal="true" aria-labelledby="modal-writer-link-title">
+            <div @click.outside="linkModalOpen = false"
+                class="w-full max-w-md rounded-2xl bg-surface-container-lowest border border-outline-variant shadow-xl overflow-hidden">
+                <div
+                    class="px-5 py-4 border-b border-outline-variant/60 bg-surface-container-low flex items-center justify-between">
+                    <h2 id="modal-writer-link-title"
+                        class="font-title-md text-title-md text-on-surface flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[20px] text-secondary"
+                            aria-hidden="true">smart_display</span>
+                        <span>Sematkan Tautan atau Video YouTube</span>
+                    </h2>
+                    <button type="button" @click="linkModalOpen = false"
+                        class="min-w-[34px] min-h-[34px] rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-highest cursor-pointer"
+                        aria-label="Tutup modal">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+                    </button>
+                </div>
+
+                <div class="p-5 space-y-4">
+                    <div x-show="linkError"
+                        class="rounded-lg bg-error-container border border-error/30 px-3.5 py-2.5 text-xs text-on-error-container"
+                        x-text="linkError"></div>
+
+                    <div>
+                        <label for="writer_embed_url" class="block text-xs font-semibold text-on-surface mb-1.5">
+                            Tempel URL (YouTube, Gambar, atau Halaman Web) <span class="text-error">*</span>
+                        </label>
+                        <input type="url" id="writer_embed_url" x-model="linkUrlInput"
+                            @keydown.enter.prevent="insertLinkEmbed()"
+                            placeholder="https://www.youtube.com/watch?v=... atau https://..."
+                            class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-primary">
+                        <p class="mt-1 text-[11px] text-on-surface-variant">
+                            Link YouTube otomatis menjadi pemutar video, link gambar menjadi foto, dan link web menjadi
+                            kartu
+                            pratinjau.
+                        </p>
+                    </div>
+
+                    <div class="pt-3 border-t border-outline-variant/50 flex items-center justify-end gap-2">
+                        <button type="button" @click="linkModalOpen = false"
+                            class="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-xs font-semibold text-on-surface hover:bg-surface-container-highest cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="button" @click="insertLinkEmbed()" :disabled="linkLoading"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer">
+                            <span x-text="linkLoading ? 'Memproses...' : 'Sematkan'"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Upload Foto Dokumentasi Kegiatan (1-3 Sejajar) -->
         <div x-show="imageModalOpen" x-cloak @keydown.escape.window="imageModalOpen = false"
             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/50 backdrop-blur-[2px]"
             role="dialog" aria-modal="true" aria-labelledby="modal-inline-photo-title">
@@ -432,7 +559,7 @@
                         class="font-title-md text-title-md text-on-surface flex items-center gap-2">
                         <span class="material-symbols-outlined text-[20px] text-secondary"
                             aria-hidden="true">photo_library</span>
-                        <span>Unggah Foto Dokumentasi</span>
+                        <span>Unggah Foto Dokumentasi (Maks. 3 Sejajar)</span>
                     </h2>
                     <button type="button" @click="imageModalOpen = false"
                         class="min-w-[34px] min-h-[34px] rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-highest cursor-pointer"
@@ -448,12 +575,14 @@
 
                     <div>
                         <label for="inline_photo_file" class="block text-xs font-semibold text-on-surface mb-1.5">
-                            Pilih File Foto Kegiatan <span class="text-error">*</span>
+                            Pilih 1–3 Foto Kegiatan <span class="text-error">*</span>
                         </label>
                         <input type="file" id="inline_photo_file" x-ref="inlinePhotoInput"
-                            accept="image/jpeg,image/png,image/webp"
+                            accept="image/jpeg,image/png,image/webp" multiple
                             class="block w-full text-xs text-on-surface-variant file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-secondary-fixed file:text-on-secondary-fixed hover:file:bg-secondary file:transition-colors cursor-pointer">
-                        <p class="mt-1 text-[11px] text-on-surface-variant">Format JPG, PNG, atau WebP (maksimal 3 MB).</p>
+                        <p class="mt-1 text-[11px] text-on-surface-variant">
+                            Pilih 1 foto untuk tampilan penuh, atau 2–3 foto sekaligus untuk otomatis sejajar dalam 1 baris.
+                        </p>
                     </div>
 
                     <div>
@@ -481,3 +610,473 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('writerArticleForm', () => ({
+                previewUrl: @js($isEdit && $article->thumbnail ? $article->thumbnail_url : ''),
+                contentText: @js(old('content', $isEdit ? $article->content : '')),
+                wordCount: 0,
+                newTagInput: '',
+                selectedTags: @js($selectedTagNames),
+                editorTab: 'write',
+                imageModalOpen: false,
+                inlineCaption: '',
+                inlineUploading: false,
+                inlineError: '',
+                linkModalOpen: false,
+                linkUrlInput: '',
+                linkLoading: false,
+                linkError: '',
+                savedRange: null,
+                activeStates: {
+                    bold: false,
+                    italic: false,
+                    underline: false,
+                    justifyLeft: false,
+                    justifyCenter: false,
+                    justifyRight: false,
+                    justifyFull: false,
+                    insertUnorderedList: false,
+                    insertOrderedList: false,
+                },
+
+                init() {
+                    try {
+                        document.execCommand('defaultParagraphSeparator', false, 'p');
+                    } catch (e) {}
+
+                    this.$nextTick(() => {
+                        const editor = this.$refs.editor;
+                        if (!editor) return;
+
+                        if (this.contentText) {
+                            editor.innerHTML = this.normalizeInitialHtml(this.contentText);
+                        }
+                        this.syncContent();
+                    });
+                },
+
+                calculateWordCount() {
+                    const editor = this.$refs.editor;
+                    const rawText = editor ?
+                        (editor.innerText || editor.textContent || '') :
+                        String(this.contentText || '').replace(/<[^>]*>/g, ' ');
+
+                    const cleaned = rawText.trim();
+                    this.wordCount = cleaned ? cleaned.split(/\s+/).filter(Boolean).length : 0;
+                },
+
+                appendTag(tagName) {
+                    const clean = String(tagName || '')
+                        .replace(/^#+/, '')
+                        .trim()
+                        .replace(/\s+/g, ' ');
+                    if (!clean) return;
+
+                    const lower = clean.toLowerCase();
+                    if (!this.selectedTags.some((t) => String(t).toLowerCase() === lower)) {
+                        this.selectedTags.push(clean);
+                    }
+                },
+
+                addCustomTag() {
+                    const cleaned = String(this.newTagInput || '')
+                        .replace(/^#+/, '')
+                        .replace(/,+$/, '')
+                        .trim()
+                        .replace(/\s+/g, ' ');
+
+                    if (!cleaned) {
+                        this.newTagInput = '';
+                        return;
+                    }
+
+                    this.appendTag(cleaned);
+                    this.newTagInput = '';
+                },
+
+                removeTag(index) {
+                    this.selectedTags.splice(index, 1);
+                },
+
+                normalizeInitialHtml(raw) {
+                    const text = String(raw || '').trim();
+                    if (!text) return '';
+
+                    if (/<(p|div|ul|ol|figure|iframe|a|blockquote|h[1-6])\b/i.test(text)) {
+                        return text;
+                    }
+
+                    return text
+                        .replace(/\r\n/g, '\n')
+                        .split(/\n\s*\n/)
+                        .map((block) => block.trim())
+                        .filter(Boolean)
+                        .map((block) => `<p>${block.replace(/\n/g, '<br>')}</p>`)
+                        .join('');
+                },
+
+                handleFileChange(event) {
+                    const file = event.target.files?.[0];
+                    if (!file) return;
+
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        this.previewUrl = e.target?.result || '';
+                    };
+                    reader.readAsDataURL(file);
+                },
+
+                handleTabKey(event) {
+                    const editor = this.$refs.editor;
+                    if (!editor) return;
+
+                    editor.focus();
+                    document.execCommand(event.shiftKey ? 'outdent' : 'indent', false, null);
+                    this.syncContent();
+                    this.updateToolbarState();
+                },
+
+                execCmd(command, value = null) {
+                    const editor = this.$refs.editor;
+                    if (!editor) return;
+
+                    editor.focus();
+                    document.execCommand(command, false, value);
+                    this.syncContent();
+                    this.updateToolbarState();
+                },
+
+                updateToolbarState() {
+                    const editor = this.$refs.editor;
+                    const sel = window.getSelection();
+                    const insideEditor = Boolean(
+                        editor &&
+                        sel &&
+                        sel.rangeCount > 0 &&
+                        editor.contains(sel.getRangeAt(0).commonAncestorContainer)
+                    );
+
+                    Object.keys(this.activeStates).forEach((cmd) => {
+                        if (!insideEditor) {
+                            this.activeStates[cmd] = false;
+                            return;
+                        }
+                        try {
+                            this.activeStates[cmd] = Boolean(document.queryCommandState(cmd));
+                        } catch (e) {
+                            this.activeStates[cmd] = false;
+                        }
+                    });
+                },
+
+                syncContent() {
+                    const editor = this.$refs.editor;
+                    if (!editor) {
+                        this.calculateWordCount();
+                        return;
+                    }
+
+                    const textOnly = (editor.textContent || '').trim();
+                    const hasMedia = Boolean(editor.querySelector('img, figure, iframe'));
+                    this.contentText = (textOnly === '' && !hasMedia) ? '' : editor.innerHTML;
+                    this.calculateWordCount();
+                },
+
+                extractYouTubeId(url) {
+                    try {
+                        const parsed = new URL(url);
+                        const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+
+                        if (host === 'youtu.be') {
+                            const id = parsed.pathname.split('/').filter(Boolean)[0];
+                            return id || null;
+                        }
+
+                        if (
+                            host === 'youtube.com' ||
+                            host === 'm.youtube.com' ||
+                            host === 'music.youtube.com'
+                        ) {
+                            if (parsed.pathname === '/watch') {
+                                return parsed.searchParams.get('v');
+                            }
+                            const parts = parsed.pathname.split('/').filter(Boolean);
+                            if (parts.length >= 2 && ['embed', 'shorts', 'live', 'v'].includes(parts[
+                                0])) {
+                                return parts[1];
+                            }
+                        }
+                    } catch (e) {
+                        return null;
+                    }
+
+                    return null;
+                },
+
+                isDirectImageUrl(url) {
+                    try {
+                        const parsed = new URL(url);
+                        return /\.(jpe?g|png|webp|gif)(\?.*)?$/i.test(parsed.pathname);
+                    } catch (e) {
+                        return false;
+                    }
+                },
+
+                getCsrfToken() {
+                    return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ||
+                        @js(csrf_token());
+                },
+
+                async buildEmbedHtmlFromUrl(rawUrl) {
+                    const trimmed = String(rawUrl || '').trim();
+                    if (!/^https?:\/\//i.test(trimmed)) {
+                        return null;
+                    }
+
+                    const ytId = this.extractYouTubeId(trimmed);
+                    if (ytId) {
+                        const safeId = encodeURIComponent(ytId);
+                        return `<div class="embed-video-wrapper"><iframe src="https://www.youtube.com/embed/${safeId}" title="Video YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div><p><br></p>`;
+                    }
+
+                    if (this.isDirectImageUrl(trimmed)) {
+                        const safeUrl = this.escapeHtml(trimmed);
+                        return `<figure class="my-5"><img src="${safeUrl}" alt="Gambar tautan" class="w-full rounded-lg object-cover" /></figure><p><br></p>`;
+                    }
+
+                    try {
+                        const response = await fetch(@js(route('admin.articles.link-preview')), {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': this.getCsrfToken(),
+                                'Accept': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                url: trimmed
+                            }),
+                        });
+
+                        const data = await response.json();
+                        const safeHref = this.escapeHtml(data.url || trimmed);
+                        const safeTitle = this.escapeHtml(data.title || data.domain || trimmed);
+                        const safeDomain = this.escapeHtml(data.domain || '');
+                        const safeDesc = data.description ?
+                            `<p class="text-xs text-[#64748B] line-clamp-2 mt-1">${this.escapeHtml(data.description)}</p>` :
+                            '';
+                        const thumbHtml = data.image ?
+                            `<img src="${this.escapeHtml(data.image)}" alt="${safeTitle}" class="link-preview-thumb" />` :
+                            '';
+
+                        return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="link-preview-card">${thumbHtml}<div class="min-w-0 flex-1"><p class="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">${safeDomain}</p><p class="text-sm font-bold text-[#0F172A] truncate mt-0.5">${safeTitle}</p>${safeDesc}</div></a><p><br></p>`;
+                    } catch (e) {
+                        const safeHref = this.escapeHtml(trimmed);
+                        return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="text-[#0369A1] underline">${safeHref}</a>`;
+                    }
+                },
+
+                async insertLinkEmbed() {
+                    const url = String(this.linkUrlInput || '').trim();
+                    if (!url) {
+                        this.linkError = 'Masukkan URL terlebih dahulu.';
+                        return;
+                    }
+
+                    this.linkLoading = true;
+                    this.linkError = '';
+
+                    try {
+                        const html = await this.buildEmbedHtmlFromUrl(url);
+                        if (!html) {
+                            this.linkError = 'URL harus diawali http:// atau https://.';
+                            return;
+                        }
+
+                        this.insertHtmlAtCursor(html);
+                        this.linkUrlInput = '';
+                        this.linkModalOpen = false;
+                    } finally {
+                        this.linkLoading = false;
+                    }
+                },
+
+                async handlePaste(event) {
+                    event.preventDefault();
+                    this.saveSelection();
+
+                    const text = (
+                        (event.clipboardData || window.clipboardData)?.getData('text/plain') ||
+                        ''
+                    ).trim();
+
+                    if (!text) return;
+
+                    if (/^https?:\/\/\S+$/i.test(text)) {
+                        const embedHtml = await this.buildEmbedHtmlFromUrl(text);
+                        if (embedHtml) {
+                            this.insertHtmlAtCursor(embedHtml);
+                            return;
+                        }
+                    }
+
+                    this.restoreSelection();
+                    const lines = text.replace(/\r\n/g, '\n').split('\n');
+                    lines.forEach((line, idx) => {
+                        if (idx > 0) {
+                            document.execCommand('insertParagraph', false, null);
+                        }
+                        if (line.trim() !== '') {
+                            document.execCommand('insertText', false, line);
+                        }
+                    });
+                    this.syncContent();
+                    this.updateToolbarState();
+                },
+
+                saveSelection() {
+                    const editor = this.$refs.editor;
+                    const sel = window.getSelection();
+                    if (
+                        editor &&
+                        sel &&
+                        sel.rangeCount > 0 &&
+                        editor.contains(sel.getRangeAt(0).commonAncestorContainer)
+                    ) {
+                        this.savedRange = sel.getRangeAt(0).cloneRange();
+                    }
+                },
+
+                restoreSelection() {
+                    const editor = this.$refs.editor;
+                    if (!editor) return;
+
+                    editor.focus();
+                    const sel = window.getSelection();
+                    if (!sel) return;
+
+                    if (this.savedRange) {
+                        sel.removeAllRanges();
+                        sel.addRange(this.savedRange);
+                        return;
+                    }
+
+                    const range = document.createRange();
+                    range.selectNodeContents(editor);
+                    range.collapse(false);
+                    sel.removeAllRanges();
+                    sel.addRange(range);
+                },
+
+                insertHtmlAtCursor(html) {
+                    const editor = this.$refs.editor;
+                    if (!editor) return;
+
+                    this.restoreSelection();
+
+                    try {
+                        document.execCommand('insertHTML', false, html);
+                    } catch (e) {
+                        editor.insertAdjacentHTML('beforeend', html);
+                    }
+
+                    this.savedRange = null;
+                    this.syncContent();
+                    this.updateToolbarState();
+                },
+
+                escapeHtml(text) {
+                    const div = document.createElement('div');
+                    div.textContent = String(text ?? '');
+                    return div.innerHTML;
+                },
+
+                async uploadInlinePhoto() {
+                    const fileInput = this.$refs.inlinePhotoInput;
+                    if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+                        this.inlineError = 'Pilih minimal 1 file foto dokumentasi terlebih dahulu.';
+                        return;
+                    }
+
+                    if (fileInput.files.length > 3) {
+                        this.inlineError = 'Maksimal 3 foto dalam satu baris sejajar.';
+                        return;
+                    }
+
+                    this.inlineUploading = true;
+                    this.inlineError = '';
+
+                    const formData = new FormData();
+                    Array.from(fileInput.files).forEach((file) => {
+                        formData.append('images[]', file);
+                    });
+                    formData.append('caption', this.inlineCaption || '');
+
+                    try {
+                        const response = await fetch(@js(route('writer.articles.upload-images')), {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': this.getCsrfToken(),
+                                'Accept': 'application/json',
+                            },
+                            body: formData,
+                        });
+
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            this.inlineError =
+                                data.message ||
+                                (Array.isArray(data.errors?.images) ? data.errors.images[0] :
+                                null) ||
+                                'Gagal mengunggah foto.';
+                            return;
+                        }
+
+                        const urls = Array.isArray(data.urls) ? data.urls : [];
+                        if (urls.length === 0) {
+                            this.inlineError = 'URL foto tidak ditemukan dari server.';
+                            return;
+                        }
+
+                        const safeAlt = this.escapeHtml(data.caption ||
+                            'Dokumentasi kegiatan SMAN 1 Pare');
+                        const captionHtml = data.caption ?
+                            `<figcaption class="text-xs text-center text-[#64748B] mt-2">${this.escapeHtml(data.caption)}</figcaption>` :
+                            '';
+
+                        let figureHtml = '';
+                        if (urls.length === 1) {
+                            figureHtml =
+                                `<figure class="my-5"><img src="${this.escapeHtml(urls[0])}" alt="${safeAlt}" class="w-full rounded-xl object-cover" />${captionHtml}</figure><p><br></p>`;
+                        } else {
+                            const gridCols = urls.length === 2 ? 'sm:grid-cols-2' :
+                            'sm:grid-cols-3';
+                            const imgItems = urls
+                                .map(
+                                    (url, idx) =>
+                                    `<img src="${this.escapeHtml(url)}" alt="${safeAlt} (${idx + 1})" class="w-full aspect-[4/3] rounded-lg object-cover" />`
+                                )
+                                .join('');
+
+                            figureHtml =
+                                `<figure class="my-5"><div class="grid grid-cols-1 ${gridCols} gap-3">${imgItems}</div>${captionHtml}</figure><p><br></p>`;
+                        }
+
+                        this.insertHtmlAtCursor(figureHtml);
+
+                        fileInput.value = '';
+                        this.inlineCaption = '';
+                        this.imageModalOpen = false;
+                    } catch (error) {
+                        this.inlineError = 'Terjadi gangguan koneksi saat mengunggah foto.';
+                    } finally {
+                        this.inlineUploading = false;
+                    }
+                },
+            }));
+        });
+    </script>
+@endpush
