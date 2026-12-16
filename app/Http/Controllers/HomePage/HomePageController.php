@@ -75,7 +75,7 @@ class HomePageController extends Controller
             ->take(4)
             ->get();
 
-        return view('pages.berita-artikel', [
+        return view('pages.landingpage.berita-artikel', [
             'activeMenu' => 'berita-artikel',
             'headlineArticle' => $headlineArticle,
             'articles' => $articles,
@@ -105,7 +105,7 @@ class HomePageController extends Controller
             ->take(3)
             ->get();
 
-        return view('pages.detail-berita', compact('article', 'relatedArticles'));
+        return view('pages.landingpage.detail-berita', compact('article', 'relatedArticles'));
     }
 
     public function storeComment(Request $request, $slug)
@@ -130,5 +130,12 @@ class HomePageController extends Controller
         ]);
 
         return back()->with('status', 'Komentar berhasil dikirim! Komentar Anda akan ditampilkan setelah melalui moderasi oleh tim redaksi.');
+    }
+
+    public function profile()
+    {
+        return view('pages.landingpage.profile', [
+            'activeMenu' => 'profil',
+        ]);
     }
 }

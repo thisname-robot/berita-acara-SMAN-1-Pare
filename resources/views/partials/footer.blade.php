@@ -4,7 +4,8 @@
       <div class="flex flex-col gap-space-md">
         <div class="flex items-center gap-space-sm">
           <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-on-primary">
-            <span class="material-symbols-outlined text-[20px]">school</span>
+            {{-- <span class="material-symbols-outlined text-[20px]">school</span> --}}
+            <img src="{{ asset('assets/brand/SMAN 1 PARE.png') }}" alt="Logo SMAN 1 PARE" class="w-full h-full object-contain">
           </div>
           <span class="font-title-md text-title-md text-on-surface">SMAN 1 PARE</span>
         </div>

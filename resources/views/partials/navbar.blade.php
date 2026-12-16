@@ -1,8 +1,8 @@
 @php
     $fallbackNavItems = [
-        ['label' => 'Beranda', 'url' => url('/'), 'open_in_new_tab' => false, 'children' => []],
+        ['label' => 'Berita & Artikel', 'url' => url('/'), 'open_in_new_tab' => false, 'children' => []],
         ['label' => 'Profil', 'url' => url('/profil'), 'open_in_new_tab' => false, 'children' => []],
-        ['label' => 'Berita & Artikel', 'url' => url('/berita-artikel'), 'open_in_new_tab' => false, 'children' => []],
+        // ['label' => 'Berita & Artikel', 'url' => url('/berita-artikel'), 'open_in_new_tab' => false, 'children' => []],
         ['label' => 'Galeri', 'url' => url('/galeri'), 'open_in_new_tab' => false, 'children' => []],
         ['label' => 'Prestasi', 'url' => url('/prestasi'), 'open_in_new_tab' => false, 'children' => []],
         ['label' => 'Kontak', 'url' => url('/kontak'), 'open_in_new_tab' => false, 'children' => []],
@@ -40,8 +40,7 @@
         class="h-16 lg:h-20 max-w-7xl mx-auto px-gutter-mobile lg:px-gutter flex items-center justify-between gap-space-md">
         <!-- Brand -->
         <div class="flex items-center gap-space-sm sm:gap-space-md shrink-0">
-            <a href="{{ url('/') }}"
-                class="w-10 h-10 flex items-center justify-center text-on-primary shrink-0"
+            <a href="{{ url('/') }}" class="w-10 h-10 flex items-center justify-center text-on-primary shrink-0"
                 aria-label="Beranda SMAN 1 Pare">
                 <img src="{{ asset('assets/brand/SMAN 1 PARE.png') }}" alt="Logo SMAN 1 Pare" class="w-8 h-8" />
             </a>
@@ -50,7 +49,8 @@
                     class="font-title-md text-title-md tracking-tight text-on-surface leading-tight">
                     SMAN 1 PARE
                 </a>
-                <span class="hidden sm:block font-label-sm text-label-sm text-on-surface-variant">
+                <span class="hidden sm:block italic text-[15px] leading-5 tracking-normal text-on-surface-variant"
+                    style="font-family: 'Cormorant Garamond', serif;">
                     Spirit for Brighter Future
                 </span>
             </div>
@@ -58,18 +58,18 @@
 
         <!-- Right actions -->
         <div class="flex items-center gap-space-sm sm:gap-space-md shrink-0">
-            <a href="{{ url('/berita-artikel') }}"
+            {{-- <a href="{{ url('/berita-artikel') }}"
                 class="hidden lg:flex items-center gap-space-sm bg-surface-container-low hover:bg-surface-container px-space-md py-2 rounded-lg text-on-surface-variant transition-colors"
                 aria-label="Cari informasi di halaman berita">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
                 <span class="font-body-sm text-body-sm">Cari informasi...</span>
-            </a>
+            </a> --}}
 
-            <a class="hidden sm:inline-flex min-h-[40px] items-center gap-space-xs bg-primary text-on-primary font-label-md text-label-md px-space-md py-space-sm rounded-lg hover:bg-primary-container transition-colors"
+            {{-- <a class="hidden sm:inline-flex min-h-[40px] items-center gap-space-xs bg-primary text-on-primary font-label-md text-label-md px-space-md py-space-sm rounded-lg hover:bg-primary-container transition-colors"
                 href="{{ url('/portal-akademik') }}">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">lock_open</span>
                 <span class="hidden lg:inline">Portal Akademik</span>
-            </a>
+            </a> --}}
 
             <a href="{{ url('/login') }}"
                 class="w-10 h-10 rounded-full bg-primary hover:bg-primary-container flex items-center justify-center shrink-0 text-on-primary transition-colors"
@@ -86,8 +86,8 @@
         </div>
     </div>
     <!-- Desktop Nav (xl+) -->
-    <nav class="hidden xl:flex justify-center items-center gap-1 bg-surface-container-low p-1 rounded-full" id="desktop-nav"
-        aria-label="Navigasi utama desktop">
+    <nav class="hidden xl:flex justify-center items-center gap-1 bg-surface-container-low p-1"
+        id="desktop-nav" aria-label="Navigasi utama desktop">
         @foreach ($resolvedMenus as $menu)
             @php
                 $hasChildren = !empty($menu['children']);

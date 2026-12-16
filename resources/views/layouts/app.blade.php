@@ -14,6 +14,8 @@
         rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
         rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&display=swap"
+        rel="stylesheet" />
     <style>
         @layer base {
 
@@ -68,68 +70,69 @@
             theme: {
                 extend: {
                     colors: {
-                        // Custom Palette berdasarkan Logo SMAN 1 Pare
-                        "palette-blue": "#00a8e8",
-                        "palette-gold": "#f4e01c",
-                        "palette-red": "#d62828",
-                        "palette-sky": "#d9f2fc",
+                        // Custom Palette sesuai gambar referensi
+                        "palette-midnight": "#131b2b",
+                        "palette-slate": "#2f4a63",
+                        "palette-teal": "#5b91a3",
+                        "palette-mint": "#cfeae0",
 
-                        // Primary (Biru Perisai)
-                        primary: "#0096d6",
-                        "on-primary": "#ffffff",
-                        "primary-container": "#bce8fb",
-                        "on-primary-container": "#00293d",
-                        "primary-fixed": "#bce8fb",
-                        "primary-fixed-dim": "#5ec8f4",
-                        "on-primary-fixed": "#001e2e",
-                        "on-primary-fixed-variant": "#004c6e",
-                        "inverse-primary": "#5ec8f4",
+                        // Primary (Fitur Utama & Aksen Interaktif - Steel Teal #5b91a3 & Mint #cfeae0)
+                        primary: "#5b91a3",
+                        "on-primary": "#131b2b",
+                        "primary-container": "#2f4a63",
+                        "on-primary-container": "#cfeae0",
+                        "primary-fixed": "#cfeae0",
+                        "primary-fixed-dim": "#5b91a3",
+                        "on-primary-fixed": "#131b2b",
+                        "on-primary-fixed-variant": "#131b2b",
+                        "inverse-primary": "#2f4a63",
 
-                        // Secondary (Kuning Emas Sayap)
-                        secondary: "#e5cf00",
-                        "on-secondary": "#18181b",
-                        "secondary-container": "#fcf6b1",
-                        "on-secondary-container": "#2e2900",
-                        "secondary-fixed": "#fcf6b1",
-                        "secondary-fixed-dim": "#f4e01c",
-                        "on-secondary-fixed": "#1f1c00",
-                        "on-secondary-fixed-variant": "#474000",
+                        // Secondary (Fitur Pendukung, Badge & Highlight - Slate Blue #2f4a63)
+                        secondary: "#2f4a63",
+                        "on-secondary": "#cfeae0",
+                        "secondary-container": "#5b91a3",
+                        "on-secondary-container": "#131b2b",
+                        "secondary-fixed": "#cfeae0",
+                        "secondary-fixed-dim": "#5b91a3",
+                        "on-secondary-fixed": "#131b2b",
+                        "on-secondary-fixed-variant": "#131b2b",
 
-                        // Tertiary (Merah Nyala Api)
-                        tertiary: "#d62828",
-                        "on-tertiary": "#ffffff",
-                        "tertiary-container": "#ffdada",
-                        "on-tertiary-container": "#410002",
-                        "tertiary-fixed": "#ffdada",
-                        "tertiary-fixed-dim": "#ffb3b3",
-                        "on-tertiary-fixed": "#410002",
-                        "on-tertiary-fixed-variant": "#7a0a0a",
+                        // Tertiary (Aksen Fitur/Tag Lembut - Mint Ice #cfeae0)
+                        tertiary: "#cfeae0",
+                        "on-tertiary": "#131b2b",
+                        "tertiary-container": "#2f4a63",
+                        "on-tertiary-container": "#cfeae0",
+                        "tertiary-fixed": "#cfeae0",
+                        "tertiary-fixed-dim": "#5b91a3",
+                        "on-tertiary-fixed": "#131b2b",
+                        "on-tertiary-fixed-variant": "#131b2b",
 
-                        // Background & Surface (Putih Buku & Tint Biru Lembut)
-                        background: "#f8fcff",
-                        "on-background": "#12181f",
-                        surface: "#f8fcff",
-                        "on-surface": "#12181f",
-                        "surface-variant": "#e2eef5",
-                        "on-surface-variant": "#425261",
-                        "surface-dim": "#d8e6ef",
-                        "surface-bright": "#ffffff",
-                        "surface-container-lowest": "#ffffff",
-                        "surface-container-low": "#f1f8fc",
-                        "surface-container": "#eaf3f9",
-                        "surface-container-high": "#e2eef5",
-                        "surface-container-highest": "#d7e7f0",
-                        "surface-tint": "#0096d6",
-                        "inverse-surface": "#18222c",
-                        "inverse-on-surface": "#f1f8fc",
+                        // Background Utama (Midnight Navy #131b2b) & Card/Surface
+                        background: "#131b2b",
+                        "on-background": "#cfeae0",
+                        surface: "#131b2b",
+                        "on-surface": "#cfeae0",
+                        "surface-variant": "#2f4a63",
+                        "on-surface-variant": "#cfeae0",
+                        "surface-dim": "#0e1420",
+                        "surface-bright": "#2f4a63",
+                        // Card & Container Surfaces
+                        "surface-container-lowest": "#182336",
+                        "surface-container-low": "#1d293e",
+                        "surface-container": "#24344d",
+                        "surface-container-high": "#2f4a63",
+                        "surface-container-highest": "#395975",
+                        "surface-tint": "#5b91a3",
+                        "inverse-surface": "#cfeae0",
+                        "inverse-on-surface": "#131b2b",
 
                         // Outline & Error
-                        outline: "#6d7f8e",
-                        "outline-variant": "#c2d4e0",
-                        error: "#ba1a1a",
-                        "on-error": "#ffffff",
-                        "error-container": "#ffdad6",
-                        "on-error-container": "#93000a",
+                        outline: "#5b91a3",
+                        "outline-variant": "#2f4a63",
+                        error: "#ff897d",
+                        "on-error": "#131b2b",
+                        "error-container": "#690005",
+                        "on-error-container": "#ffdad6",
                     },
                     borderRadius: {
                         DEFAULT: "0.25rem",
@@ -238,7 +241,7 @@
         @include('partials.navbar')
     @endif
 
-    <main class="w-full pt-16 lg:pt-20 bg-surface min-h-[calc(100vh-64px)]">
+    <main class="w-full pt-16 lg:pt-20 bg-palette-mint text-palette-midnight min-h-[calc(100vh-64px)]">
         @yield('content')
     </main>
 

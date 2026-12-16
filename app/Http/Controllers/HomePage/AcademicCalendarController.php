@@ -54,7 +54,7 @@ class AcademicCalendarController extends Controller
             ->orderBy('start_date')
             ->get();
 
-        return view('pages.kalender-akademik', compact(
+        return view('pages.landingpage.kalender-akademik', compact(
             'events',
             'academicYear',
             'semester',

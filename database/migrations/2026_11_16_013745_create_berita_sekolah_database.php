@@ -105,6 +105,30 @@ return new class extends Migration
             $table->index(['academic_year', 'semester', 'start_date']);
         });
 
+        Schema::create('galleries', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->string('title'); // Nama folder/album, misal: "Class Meeting Semester Ganjil 2026"
+            $table->string('slug')->unique();
+            $table->text('description')->nullable();
+            $table->string('cover_image')->nullable(); // Foto sampul folder
+            $table->date('event_date')->nullable(); // Tanggal pelaksanaan kegiatan
+            $table->boolean('is_published')->default(true);
+            $table->timestamps();
+
+            $table->index(['is_published', 'event_date']);
+        });
+
+        Schema::create('gallery_photos', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('gallery_id')->constrained('galleries')->cascadeOnDelete();
+            $table->string('image_path'); // Lokasi penyimpanan file gambar (WebP/JPG)
+            $table->string('caption')->nullable(); // Keterangan masing-masing foto
+            $table->unsignedInteger('sort_order')->default(0); // Untuk mengatur urutan foto
+            $table->timestamps();
+
+            $table->index(['gallery_id', 'sort_order']);
+        });
 
     }
 
@@ -121,5 +145,7 @@ return new class extends Migration
         Schema::dropIfExists('comments');
         Schema::dropIfExists('navigation_menus');
         Schema::dropIfExists('academic_calendars');
+        Schema::dropIfExists('galleries');
+        Schema::dropIfExists('gallery_photos');
     }
 };

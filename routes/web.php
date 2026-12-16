@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminAcademicCalendarController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminGalleryController;
 use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CommentController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Editor\EditorArticleController;
 use App\Http\Controllers\Editor\EditorCommentController;
 use App\Http\Controllers\Editor\EditorDashboardController;
 use App\Http\Controllers\HomePage\AcademicCalendarController;
+use App\Http\Controllers\HomePage\GalleryController;
 use App\Http\Controllers\HomePage\HomePageController;
 use App\Http\Controllers\Writer\WriterArticleController;
 use App\Http\Controllers\Writer\WriterDashboardController;
@@ -23,6 +25,9 @@ Route::get('/berita-artikel/{slug}', [HomePageController::class, 'detailBerita']
 Route::post('/berita/{slug}/komentar', [HomePageController::class, 'storeComment'])->name('berita.comment.store');
 Route::get('/kalender-akademik', [AcademicCalendarController::class, 'index'])->name('kalender.index');
 Route::get('/kalender-akademik/grid', [AcademicCalendarController::class, 'grid'])->name('kalender.grid');
+Route::get('/profil', [HomePageController::class, 'profile'])->name('profil');
+Route::get('/galeri', [GalleryController::class, 'index'])->name('galleries.index');
+Route::get('/galeri/{gallery:slug}', [GalleryController::class, 'show'])->name('galleries.show');
 
 // Auth Routes
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
@@ -64,6 +69,14 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::put('/menus/{menu}', [NavigationMenuController::class, 'update'])->name('menus.update');
     Route::patch('/menus/{menu}/toggle', [NavigationMenuController::class, 'toggleStatus'])->name('menus.toggle');
     Route::delete('/menus/{menu}', [NavigationMenuController::class, 'destroy'])->name('menus.destroy');
+
+    // Manajemen Galeri Foto
+    Route::get('/galleries', [AdminGalleryController::class, 'index'])->name('galleries.index');
+    Route::get('/galleries/create', [AdminGalleryController::class, 'create'])->name('galleries.create');
+    Route::post('/galleries', [AdminGalleryController::class, 'store'])->name('galleries.store');
+    Route::get('/galleries/{gallery}/edit', [AdminGalleryController::class, 'edit'])->name('galleries.edit');
+    Route::put('/galleries/{gallery}', [AdminGalleryController::class, 'update'])->name('galleries.update');
+    Route::delete('/galleries/{gallery}', [AdminGalleryController::class, 'destroy'])->name('galleries.destroy');
 });
 
 Route::prefix('writer')->name('writer.')->middleware(['auth'])->group(function () {
