@@ -245,6 +245,16 @@
                 coverPreview: null,
                 dataTransfer: new DataTransfer(),
 
+                formatBytes(bytes) {
+                    if (!bytes || bytes === 0) return '0 B';
+                    const kb = bytes / 1024;
+                    if (kb < 1024) {
+                        return kb.toFixed(1) + ' KB';
+                    }
+                    const mb = kb / 1024;
+                    return mb.toFixed(2) + ' MB';
+                },
+
                 handleFiles(fileList) {
                     Array.from(fileList).forEach((file) => {
                         if (!file.type.startsWith('image/')) return;
@@ -253,6 +263,8 @@
                         this.items.push({
                             id: crypto.randomUUID ? crypto.randomUUID() : Date.now() + Math.random(),
                             name: file.name,
+                            sizeBytes: file.size,
+                            sizeLabel: this.formatBytes(file.size),
                             preview: URL.createObjectURL(file),
                             caption: ''
                         });
@@ -289,7 +301,7 @@
                     } else {
                         this.coverPreview = null;
                     }
-                }
+                },
 
                 formatBytes(bytes) {
                     if (!bytes || bytes === 0) return '0 B';
