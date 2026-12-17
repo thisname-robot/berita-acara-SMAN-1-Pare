@@ -1,7 +1,33 @@
 @php
     $fallbackNavItems = [
         ['label' => 'Berita & Artikel', 'url' => url('/'), 'open_in_new_tab' => false, 'children' => []],
-        ['label' => 'Profil', 'url' => url('/profil'), 'open_in_new_tab' => false, 'children' => []],
+        [
+            'label' => 'Profil',
+            'url' => url('/profil'),
+            'open_in_new_tab' => false,
+            'children' => [
+                [
+                    'label' => 'Sejarah',
+                    'url' => url('/profil'),
+                    'open_in_new_tab' => false,
+                ],
+                [
+                    'label' => 'Logo & Identitas',
+                    'url' => url('/profil/logo-identitas'),
+                    'open_in_new_tab' => false,
+                ],
+                [
+                    'label' => 'Visi dan Misi',
+                    'url' => url('/profil/visi-misi'),
+                    'open_in_new_tab' => false,
+                ],
+                [
+                    'label' => 'Peraturan Akademik',
+                    'url' => url('/profil/peraturan-akademik'),
+                    'open_in_new_tab' => false,
+                ],
+            ],
+        ],
         // ['label' => 'Berita & Artikel', 'url' => url('/berita-artikel'), 'open_in_new_tab' => false, 'children' => []],
         ['label' => 'Galeri', 'url' => url('/galeri'), 'open_in_new_tab' => false, 'children' => []],
         ['label' => 'Prestasi', 'url' => url('/prestasi'), 'open_in_new_tab' => false, 'children' => []],
@@ -86,8 +112,8 @@
         </div>
     </div>
     <!-- Desktop Nav (xl+) -->
-    <nav class="hidden xl:flex justify-center items-center gap-1 bg-surface-container-low p-1"
-        id="desktop-nav" aria-label="Navigasi utama desktop">
+    <nav class="hidden xl:flex justify-center items-center gap-1 bg-surface-container-low p-1" id="desktop-nav"
+        aria-label="Navigasi utama desktop">
         @foreach ($resolvedMenus as $menu)
             @php
                 $hasChildren = !empty($menu['children']);
@@ -99,10 +125,12 @@
                 <div class="relative nav-dropdown" x-data="{ open: false }" @mouseenter="open = true"
                     @mouseleave="open = false" @click.outside="open = false" @keydown.escape.window="open = false">
                     <button type="button" @click="open = !open" :aria-expanded="open" aria-haspopup="true"
-                        class="nav-dropdown-trigger min-h-[40px] px-3.5 py-2 rounded-full text-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors inline-flex items-center gap-1">
+                        class="nav-dropdown-trigger min-h-[40px] px-3.5 py-2 rounded-full text-sm font-medium text-palette-mint/85 hover:text-palette-mint hover:bg-surface-container-high transition-colors inline-flex items-center gap-1"
+                        :class="open ? 'bg-surface-container-high text-palette-mint' : ''">
                         <span>{{ $menu['label'] }}</span>
-                        <span class="material-symbols-outlined text-[16px] transition-transform duration-150"
-                            :class="open ? 'rotate-180' : ''" aria-hidden="true">expand_more</span>
+                        <span
+                            class="material-symbols-outlined text-[16px] text-primary transition-transform duration-150"
+                            :class="open ? 'rotate-180 text-palette-mint' : ''" aria-hidden="true">expand_more</span>
                     </button>
 
                     <!-- Wrapper pt-2 menghilangkan celah hover agar menu tidak tertutup saat kursor turun -->
@@ -114,14 +142,16 @@
                         x-transition:leave-end="opacity-0 translate-y-1"
                         class="nav-dropdown-menu hidden absolute left-0 top-full pt-2 w-60 z-[70]"
                         :class="open ? '!block' : 'hidden'">
-                        <div class="rounded-xl bg-white border border-outline-variant/40 shadow-xl py-1.5">
+                        <!-- Background menggunakan surface-container (#24344d) dengan border primary (#5b91a3) -->
+                        <div
+                            class="rounded-xl bg-surface-container border border-primary/40 shadow-xl py-1.5 overflow-hidden">
                             @foreach ($menu['children'] as $child)
                                 <a href="{{ $child['url'] }}"
                                     @if ($child['open_in_new_tab']) target="_blank" rel="noopener noreferrer" @endif
-                                    class="px-4 py-2.5 text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low flex items-center justify-between gap-2 transition-colors">
+                                    class="px-4 py-2.5 text-sm text-palette-mint/90 hover:text-palette-midnight hover:bg-primary flex items-center justify-between gap-2 transition-colors font-medium">
                                     <span>{{ $child['label'] }}</span>
                                     @if ($child['open_in_new_tab'])
-                                        <span class="material-symbols-outlined text-[15px] text-outline"
+                                        <span class="material-symbols-outlined text-[15px] opacity-75"
                                             aria-hidden="true">open_in_new</span>
                                     @endif
                                 </a>
@@ -134,7 +164,7 @@
                 <a href="{{ $menu['url'] }}"
                     @if ($menu['open_in_new_tab']) target="_blank" rel="noopener noreferrer" @endif
                     @if ($isCurrent) aria-current="page" @endif
-                    class="min-h-[40px] px-3.5 py-2 rounded-full text-sm font-medium transition-colors inline-flex items-center gap-1 {{ $isCurrent ? 'bg-surface-container-lowest text-on-surface font-semibold shadow-sm' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container' }}">
+                    class="min-h-[40px] px-3.5 py-2 rounded-full text-sm transition-colors inline-flex items-center gap-1 {{ $isCurrent ? 'bg-primary text-palette-midnight font-semibold shadow-sm' : 'font-medium text-palette-mint/85 hover:text-palette-mint hover:bg-surface-container-high' }}">
                     <span>{{ $menu['label'] }}</span>
                 </a>
             @endif

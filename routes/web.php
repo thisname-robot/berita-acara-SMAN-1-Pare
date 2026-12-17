@@ -25,7 +25,13 @@ Route::get('/berita-artikel/{slug}', [HomePageController::class, 'detailBerita']
 Route::post('/berita/{slug}/komentar', [HomePageController::class, 'storeComment'])->name('berita.comment.store');
 Route::get('/kalender-akademik', [AcademicCalendarController::class, 'index'])->name('kalender.index');
 Route::get('/kalender-akademik/grid', [AcademicCalendarController::class, 'grid'])->name('kalender.grid');
+
+// Profil
 Route::get('/profil', [HomePageController::class, 'profile'])->name('profil');
+Route::get('/profil/visi-misi', [HomePageController::class, 'visiMisi'])->name('profil.visi-misi');
+Route::get('/profil/logo-identitas', [HomePageController::class, 'logoIdentitas'])->name('profil.logo-identitas');
+Route::get('/profil/peraturan-akademik', [HomePageController::class, 'peraturanAkademik'])->name('profil.peraturan-akademik');
+
 Route::get('/galeri', [GalleryController::class, 'index'])->name('galleries.index');
 Route::get('/galeri/{gallery:slug}', [GalleryController::class, 'show'])->name('galleries.show');
 

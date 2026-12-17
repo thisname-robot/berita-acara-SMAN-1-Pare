@@ -134,7 +134,28 @@ class HomePageController extends Controller
 
     public function profile()
     {
-        return view('pages.landingpage.profile', [
+        return view('pages.landingpage.profile.profile', [
+            'activeMenu' => 'profil',
+        ]);
+    }
+
+    public function visiMisi()
+    {
+        return view('pages.landingpage.profile.visi-misi', [
+            'activeMenu' => 'profil',
+        ]);
+    }
+
+    public function logoIdentitas()
+    {
+        return view('pages.landingpage.profile.logo-identitas', [
+            'activeMenu' => 'profil',
+        ]);
+    }
+
+    public function peraturanAkademik()
+    {
+        return view('pages.landingpage.profile.peraturan-akademik', [
             'activeMenu' => 'profil',
         ]);
     }
