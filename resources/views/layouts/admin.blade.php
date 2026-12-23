@@ -140,6 +140,25 @@
                                 <span>Dashboard</span>
                             </a>
                         </li>
+                        {{-- <li>
+                            <a href="{{ route('admin.users.index') }}"
+                                @if (request()->routeIs('admin.users.index')) aria-current="page" @endif
+                                class="min-h-[44px] px-3 py-2.5 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors {{ request()->routeIs('admin.users.index') ? 'bg-[#0F172A] text-white' : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]' }}">
+                                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.75"
+                                    stroke="currentColor" aria-hidden="true">
+                                    <!-- Pengguna utama -->
+                                    <circle cx="9.5" cy="8" r="3.25" stroke-linecap="round"
+                                        stroke-linejoin="round" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.5 19.25a6 6 0 0112 0" />
+                                    <!-- Supervisor / akun pendukung -->
+                                    <circle cx="17.25" cy="9.5" r="2.25" stroke-linecap="round"
+                                        stroke-linejoin="round" />
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M16.5 15.25a4.5 4.5 0 014.5 4" />
+                                </svg>
+                                <span>Users Management</span>
+                            </a>
+                        </li> --}}
                     </ul>
                 </div>
 
@@ -298,10 +317,34 @@
                                     class="min-h-[44px] px-3 py-2.5 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors {{ request()->routeIs('admin.users.*') ? 'bg-[#0F172A] text-white' : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]' }}">
                                     <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
                                         stroke-width="1.75" stroke="currentColor" aria-hidden="true">
+                                        <!-- Pengguna utama -->
+                                        <circle cx="9.5" cy="8" r="3.25" stroke-linecap="round"
+                                            stroke-linejoin="round" />
                                         <path stroke-linecap="round" stroke-linejoin="round"
-                                            d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+                                            d="M3.5 19.25a6 6 0 0112 0" />
+                                        <!-- Supervisor / akun pendukung -->
+                                        <circle cx="17.25" cy="9.5" r="2.25" stroke-linecap="round"
+                                            stroke-linejoin="round" />
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M16.5 15.25a4.5 4.5 0 014.5 4" />
                                     </svg>
                                     <span>Staf & Kontributor</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('admin.profile.index') }}"
+                                    @if (request()->routeIs('admin.profile.*')) aria-current="page" @endif
+                                    class="min-h-[44px] px-3 py-2.5 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors {{ request()->routeIs('admin.profile.*') ? 'bg-[#0F172A] text-white' : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]' }}">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
+                                        stroke-width="1.75" stroke="currentColor" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="9" stroke-linecap="round"
+                                            stroke-linejoin="round" />
+                                        <circle cx="12" cy="9.5" r="2.75" stroke-linecap="round"
+                                            stroke-linejoin="round" />
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M6.75 18.5a6.5 6.5 0 0110.5 0" />
+                                    </svg>
+                                    <span>Profile</span>
                                 </a>
                             </li>
                         </ul>

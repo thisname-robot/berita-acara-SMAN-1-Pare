@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin\AdminAcademicCalendarController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminGalleryController;
+use App\Http\Controllers\Admin\AdminProfileController;
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CommentController;
@@ -15,6 +17,7 @@ use App\Http\Controllers\Editor\EditorDashboardController;
 use App\Http\Controllers\HomePage\AcademicCalendarController;
 use App\Http\Controllers\HomePage\GalleryController;
 use App\Http\Controllers\HomePage\HomePageController;
+use App\Http\Controllers\HomePage\LayananController;
 use App\Http\Controllers\Writer\WriterArticleController;
 use App\Http\Controllers\Writer\WriterDashboardController;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +38,11 @@ Route::get('/profil/peraturan-akademik', [HomePageController::class, 'peraturanA
 Route::get('/galeri', [GalleryController::class, 'index'])->name('galleries.index');
 Route::get('/galeri/{gallery:slug}', [GalleryController::class, 'show'])->name('galleries.show');
 
+// layanan
+Route::get('/layanan-sman-1-pare', [LayananController::class, 'index'])->name('layanan.index');
+Route::post('/layanan-sman-1-pare/pengaduan', [LayananController::class, 'storeFeedback'])
+    ->name('layanan.feedback.store');
+
 // Auth Routes
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
@@ -44,6 +52,13 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::resource('/kalender', AdminAcademicCalendarController::class)->except(['show']);
+
+    // Manajemen User
+    Route::resource('users', AdminUserController::class)->except(['show']);
+
+    // Profile
+    Route::get('/profile', [AdminProfileController::class, 'index'])->name('profile.index');
+    Route::put('/profile', [AdminProfileController::class, 'update'])->name('profile.update');
 
     // Manajemen Artikel
     Route::resource('articles', ArticleController::class);
@@ -101,14 +116,14 @@ Route::prefix('writer')->name('writer.')->middleware(['auth'])->group(function (
 });
 
 Route::prefix('editor')->name('editor.')->middleware(['auth'])->group(function () {
-        Route::get('/dashboard', [EditorDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [EditorDashboardController::class, 'index'])->name('dashboard');
 
-        // Tinjau, Sunting, Approve, Revisi, dan Toggle Headline/Breaking
-        Route::get('/articles/{article}/review', [EditorArticleController::class, 'review'])->name('articles.review');
-        Route::put('/articles/{article}/review', [EditorArticleController::class, 'processReview'])->name('articles.process');
-        Route::patch('/articles/{article}/flags', [EditorArticleController::class, 'toggleFlags'])->name('articles.flags');
+    // Tinjau, Sunting, Approve, Revisi, dan Toggle Headline/Breaking
+    Route::get('/articles/{article}/review', [EditorArticleController::class, 'review'])->name('articles.review');
+    Route::put('/articles/{article}/review', [EditorArticleController::class, 'processReview'])->name('articles.process');
+    Route::patch('/articles/{article}/flags', [EditorArticleController::class, 'toggleFlags'])->name('articles.flags');
 
-        // Moderasi Komentar Pembaca
-        Route::patch('/comments/{comment}/approve', [EditorCommentController::class, 'approve'])->name('comments.approve');
-        Route::delete('/comments/{comment}', [EditorCommentController::class, 'destroy'])->name('comments.destroy');
-    });
+    // Moderasi Komentar Pembaca
+    Route::patch('/comments/{comment}/approve', [EditorCommentController::class, 'approve'])->name('comments.approve');
+    Route::delete('/comments/{comment}', [EditorCommentController::class, 'destroy'])->name('comments.destroy');
+});

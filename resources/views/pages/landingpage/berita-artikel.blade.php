@@ -3,6 +3,53 @@
 @section('title', 'Warta & Kabar Sekolah - SMAN 1 Pare')
 
 @section('content')
+    @php
+        // Pengaturan ukuran & autoplay carousel (mudah diubah)
+        $carouselConfig = [
+            'max_width_class' => 'max-w-7xl', // Contoh: max-w-5xl, max-w-6xl, max-w-7xl, max-w-full
+            'height_class' => 'h-64 sm:h-80 lg:h-[460px]', // Contoh: h-72 lg:h-[380px] atau lg:h-[540px]
+            'autoplay_ms' => 6000,
+        ];
+
+        // Daftar slide foto dari folder public/ (ubah path/route sesuai kebutuhan)
+        $carouselSlides = [
+            [
+                'title' => 'Profil SMAN 1 Pare',
+                'description' => 'SMA Negeri 1 Pare (SMANSA) adalah sekolah menengah atas negeri di Pare, Kabupaten Kediri, Jawa Timur,
+                    yang menyelenggarakan pendidikan akademik, kegiatan kesiswaan, serta layanan informasi publik bagi siswa,
+                    orang tua, dan masyarakat. Sekolah ini juga memiliki komitmen pelayanan publik yang transparan, profesional,
+                    dan terbuka terhadap masukan melalui Maklumat Pelayanan',
+                'image' => 'assets/foto/WhatsApp-Image-2026-07-30-at-07.44.00-1.jpeg',
+                'url' => \Illuminate\Support\Facades\Route::has('profil') ? route('profil') : url('/profil'),
+                'cta_label' => 'Buka Halaman Profil',
+            ],
+            [
+                'title' => 'Visi & Misi SMAN 1 Pare',
+                'image' => 'assets/foto/IMG-20230315-WA00192-1024x694.jpg',
+                'url' => \Illuminate\Support\Facades\Route::has('profil.visi-misi')
+                    ? route('profil.visi-misi')
+                    : url('/profil/visi-misi'),
+                'cta_label' => 'Buka Visi & Misi',
+            ],
+            [
+                'title' => 'Akademik SMAN 1 Pare',
+                'image' => 'assets/foto',
+                'url' => \Illuminate\Support\Facades\Route::has('akademik.index')
+                    ? route('akademik.index')
+                    : url('/akademik'),
+                'cta_label' => 'Buka Halaman Akademik',
+            ],
+            [
+                'title' => 'Pelayanan SMAN 1 Pare',
+                'image' => 'assets/foto/WhatsApp-Image-2026-06-02-at-07.54.10.jpeg',
+                'url' => \Illuminate\Support\Facades\Route::has('layanan.index')
+                    ? route('layanan.index')
+                    : url('/layanan-sman-1-pare'),
+                'cta_label' => 'Buka Halaman Pelayanan',
+            ],
+        ];
+    @endphp
+
     <div class="flex flex-col w-full">
         <!-- ============ TOP CONTEXT HEADER & FILTER ============ -->
         <section class="w-full bg-surface-container-low py-space-lg">
@@ -31,7 +78,7 @@
                     <div
                         class="shrink-0 flex items-center gap-space-xs bg-surface-container-lowest px-space-md py-space-sm rounded-lg shadow-sm self-start md:self-auto">
                         <span class="material-symbols-outlined text-[18px] text-secondary">calendar_today</span>
-                        <span class="font-label-md text-label-md text-on-surface">T.A. 2025/2026 (Semester Ganjil)</span>
+                        <span class="font-label-md text-label-md text-on-surface">T.A. 2026/2027 (Semester Ganjil)</span>
                     </div>
                 </div>
 
@@ -68,6 +115,100 @@
                 </form>
             </div>
         </section>
+
+        <!-- ============ CAROUSEL FOTO HALAMAN UTAMA ============ -->
+        @if (!empty($carouselSlides))
+            <section class="w-full bg-surface-container-low pb-space-xl" aria-label="Galeri Sorotan Sekolah">
+                <div class="{{ $carouselConfig['max_width_class'] }} mx-auto px-gutter-mobile lg:px-gutter">
+                    <div id="event-carousel" data-total="{{ count($carouselSlides) }}"
+                        data-autoplay="{{ $carouselConfig['autoplay_ms'] }}" tabindex="0"
+                        class="relative rounded-xl overflow-hidden bg-palette-midnight shadow-md focus:outline-none focus:ring-2 focus:ring-primary">
+
+                        <!-- Track Foto Penuh -->
+                        <div id="event-carousel-track" class="flex transition-transform duration-500 ease-out"
+                            style="transform: translateX(0%);">
+                            @foreach ($carouselSlides as $slide)
+                                @php
+                                    $rawPath = ltrim($slide['image'], '/');
+                                    $imgSrc = \Illuminate\Support\Str::startsWith($slide['image'], [
+                                        'http://',
+                                        'https://',
+                                    ])
+                                        ? $slide['image']
+                                        : asset($rawPath);
+                                    $description = $slide['description'] ?? '';
+                                @endphp
+
+                                <div
+                                    class="relative w-full shrink-0 {{ $carouselConfig['height_class'] }} bg-surface-container-lowest">
+                                    <img src="{{ $imgSrc }}" alt="{{ $slide['title'] }}"
+                                        loading="{{ $loop->first ? 'eager' : 'lazy' }}"
+                                        onerror="this.style.display='none'; this.nextElementSibling?.classList.remove('hidden');"
+                                        class="w-full h-full object-cover object-center" />
+                                    <div
+                                        class="hidden w-full h-full flex flex-col items-center justify-center gap-2 text-palette-mint/70 bg-surface-container-low">
+                                        <span class="material-symbols-outlined text-[42px] text-palette-teal">image</span>
+                                        <span class="font-label-sm">{{ $slide['title'] }}</span>
+                                    </div>
+
+                                    <!-- Gradasi bawah agar judul, deskripsi, dan tombol tetap kontras -->
+                                    <div
+                                        class="pointer-events-none absolute inset-x-0 bottom-0 h-56 sm:h-64 bg-gradient-to-t from-palette-midnight/95 via-palette-midnight/60 to-transparent">
+                                    </div>
+
+                                    <!-- Judul, Deskripsi & Tombol Navigasi -->
+                                    <div
+                                        class="absolute bottom-5 left-5 right-5 sm:bottom-7 sm:left-8 sm:right-28 flex flex-col gap-3 max-w-2xl">
+                                        <div class="space-y-1">
+                                            <h2
+                                                class="font-headline-sm sm:font-headline-md text-headline-sm sm:text-headline-md text-palette-mint drop-shadow-xs">
+                                                {{ $slide['title'] }}
+                                            </h2>
+                                            @if ($description !== '')
+                                                <p class="font-body-sm sm:text-body-md text-palette-mint/90 line-clamp-2">
+                                                    {{ $description }}
+                                                </p>
+                                            @endif
+                                        </div>
+
+                                        <div>
+                                            <a href="{{ $slide['url'] }}"
+                                                class="inline-flex items-center gap-2 bg-palette-midnight/90 text-palette-mint border border-palette-mint/35 font-label-md text-label-md px-5 py-2.5 rounded-lg backdrop-blur-sm hover:bg-primary hover:text-on-primary hover:border-primary transition-colors">
+                                                <span>{{ $slide['cta_label'] }}</span>
+                                                <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <!-- Tombol Prev / Next -->
+                        @if (count($carouselSlides) > 1)
+                            <button type="button" id="carousel-prev" aria-label="Foto sebelumnya"
+                                class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-palette-midnight/80 text-palette-mint border border-outline/40 flex items-center justify-center hover:bg-primary hover:text-on-primary transition-colors cursor-pointer">
+                                <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+                            </button>
+                            <button type="button" id="carousel-next" aria-label="Foto berikutnya"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-palette-midnight/80 text-palette-mint border border-outline/40 flex items-center justify-center hover:bg-primary hover:text-on-primary transition-colors cursor-pointer">
+                                <span class="material-symbols-outlined text-[20px]">chevron_right</span>
+                            </button>
+
+                            <!-- Indikator Dots -->
+                            <div class="hidden sm:flex absolute bottom-7 right-8 items-center gap-2" role="tablist"
+                                aria-label="Pilih foto carousel">
+                                @foreach ($carouselSlides as $i => $slide)
+                                    <button type="button" data-carousel-dot="{{ $i }}"
+                                        aria-selected="{{ $i === 0 ? 'true' : 'false' }}"
+                                        class="h-2.5 rounded-full transition-all cursor-pointer {{ $i === 0 ? 'w-7 bg-tertiary' : 'w-2.5 bg-palette-mint/50 hover:bg-palette-mint/80' }}"
+                                        aria-label="Foto {{ $i + 1 }}: {{ $slide['title'] }}"></button>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </section>
+        @endif
 
         <!-- ============ MAIN CONTAINER ============ -->
         <div
@@ -115,11 +256,13 @@
                                         style="background-color: {{ $headlineArticle->category->color_code ?? '#0055A5' }}">
                                         {{ $headlineArticle->category->name ?? 'Umum' }}
                                     </span>
-                                    <span class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1">
+                                    <span
+                                        class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1">
                                         <span class="material-symbols-outlined text-[16px]">schedule</span>
                                         {{ $headlineArticle->published_at?->translatedFormat('d F Y') }}
                                     </span>
-                                    <span class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1">
+                                    <span
+                                        class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1">
                                         <span class="material-symbols-outlined text-[16px]">timer</span>
                                         {{ $headlineArticle->read_time }}
                                     </span>
@@ -278,6 +421,41 @@
 
                 <!-- Sidebar -->
                 <aside class="lg:col-span-4 flex flex-col gap-space-lg">
+                    <!-- Sambutan Kepala Sekolah -->
+                    <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+                        <div
+                            class="w-full aspect-[3/4] max-h-80 rounded-lg overflow-hidden bg-surface-container-high border border-outline-variant/30">
+                            <img src="{{ asset('assets/foto/kepsek-sman1pare.jpg') }}"
+                                alt="Kepala SMAN 1 Pare — Sukamto, S.Pd"
+                                onerror="this.style.display='none'; this.nextElementSibling?.classList.remove('hidden');"
+                                class="w-full h-full object-cover object-top" />
+                            <div class="hidden w-full h-full flex items-center justify-center text-on-surface-variant">
+                                <span class="material-symbols-outlined text-[40px]">person</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col gap-1.5">
+                            <span class="font-label-sm text-[11px] uppercase tracking-wider text-secondary font-semibold">
+                                Kepala Sekolah
+                            </span>
+                            <h2 class="font-title-md text-title-md text-on-surface leading-snug">
+                                Sukamto, S.Pd
+                            </h2>
+                            <p class="font-body-sm text-on-surface-variant">
+                                SMAN Negeri 1 Pare
+                            </p>
+                            <p class="font-body-sm text-on-surface-variant leading-relaxed mt-1">
+                                “Komitmen kami menghadirkan layanan pendidikan dan informasi publik yang transparan,
+                                berintegritas, serta adaptif.”
+                            </p>
+                        </div>
+
+                        <a href="{{ \Illuminate\Support\Facades\Route::has('profil') ? route('profil') : url('/profil') }}"
+                            class="font-label-md text-label-md text-primary font-semibold hover:underline inline-flex items-center gap-1">
+                            <span>Profil &amp; Sambutan</span>
+                            <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+                        </a>
+                    </div>
                     <!-- Breaking News / Pengumuman Penting -->
                     <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
                         <div class="flex items-center justify-between">
@@ -323,13 +501,11 @@
 
                         $activeDate = Carbon::createFromDate($year, $month, 1)->startOfMonth();
                         $daysInMonth = $activeDate->daysInMonth;
-                        // Senin = 0, Minggu = 6 (seperti kalender Windows)
                         $startDayOfWeek = ($activeDate->dayOfWeek + 6) % 7;
 
                         $prevDate = (clone $activeDate)->subMonth();
                         $nextDate = (clone $activeDate)->addMonth();
 
-                        // Ambil agenda terkait bulan aktif jika belum dikirim dari controller
                         $eventsForMonth =
                             $monthEvents ??
                             \App\Models\AcademicCalendar::where(function ($q) use ($activeDate) {
@@ -344,7 +520,6 @@
                                 ->orderBy('start_date')
                                 ->get();
 
-                        // Map per tanggal (1..31)
                         $eventsByDay = [];
                         for ($d = 1; $d <= $daysInMonth; $d++) {
                             $dateCheck = Carbon::createFromDate(
@@ -368,7 +543,6 @@
                     <!-- Widget Kalender Akademik (Gaya Kalender Windows) -->
                     <div id="win-mini-calendar"
                         class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
-                        <!-- Header Widget -->
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-space-xs">
                                 <span class="material-symbols-outlined text-[20px] text-secondary">calendar_month</span>
@@ -380,7 +554,6 @@
                             </a>
                         </div>
 
-                        <!-- Navigasi Bulan & Tahun (Gaya Windows) -->
                         <div class="flex items-center justify-between bg-surface-container-low px-3 py-2 rounded-lg">
                             <button type="button" id="cal-prev-btn" data-year="{{ $prevDate->year }}"
                                 data-month="{{ $prevDate->month }}"
@@ -410,7 +583,6 @@
                             </button>
                         </div>
 
-                        <!-- Grid Hari (Sen - Min) -->
                         <div class="grid grid-cols-7 gap-1 text-center">
                             @foreach ($daysHeader as $idx => $dayName)
                                 <div
@@ -420,7 +592,6 @@
                             @endforeach
                         </div>
 
-                        <!-- Grid Tanggal -->
                         <div id="cal-days-grid" class="grid grid-cols-7 gap-1 text-center">
                             @for ($empty = 0; $empty < $startDayOfWeek; $empty++)
                                 <div class="h-9"></div>
@@ -464,7 +635,6 @@
                             @endfor
                         </div>
 
-                        <!-- Panel Detail Agenda Tanggal Terpilih (Seperti Popover Kalender Windows) -->
                         <div id="cal-selected-detail"
                             class="p-space-sm rounded-lg bg-surface-container-low border border-outline-variant/25 flex flex-col gap-1.5">
                             <div class="flex items-center justify-between">
@@ -504,7 +674,6 @@
                             </div>
                         </div>
 
-                        <!-- Footer CTA -->
                         <a href="{{ route('kalender.index') }}"
                             class="w-full py-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-center font-label-md text-label-md text-on-surface font-medium transition-colors flex items-center justify-center gap-1">
                             <span>Buka Kalender Akademik Lengkap</span>
@@ -536,6 +705,68 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // Carousel Foto Halaman Utama
+            const carousel = document.getElementById('event-carousel');
+            const track = document.getElementById('event-carousel-track');
+            if (carousel && track) {
+                const total = parseInt(carousel.getAttribute('data-total') || '0', 10);
+                const autoplayMs = parseInt(carousel.getAttribute('data-autoplay') || '6000', 10);
+                const prevCarouselBtn = document.getElementById('carousel-prev');
+                const nextCarouselBtn = document.getElementById('carousel-next');
+                const dots = Array.from(carousel.querySelectorAll('[data-carousel-dot]'));
+                let activeIndex = 0;
+                let autoplayTimer = null;
+
+                function updateCarousel(index) {
+                    if (total <= 1) return;
+                    activeIndex = (index + total) % total;
+                    track.style.transform = `translateX(-${activeIndex * 100}%)`;
+                    dots.forEach((dot, i) => {
+                        const isActive = i === activeIndex;
+                        dot.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                        dot.className =
+                            `h-2.5 rounded-full transition-all cursor-pointer ${isActive ? 'w-7 bg-tertiary' : 'w-2.5 bg-palette-mint/50 hover:bg-palette-mint/80'}`;
+                    });
+                }
+
+                function startAutoplay() {
+                    stopAutoplay();
+                    if (total <= 1 || autoplayMs <= 0) return;
+                    autoplayTimer = setInterval(() => updateCarousel(activeIndex + 1), autoplayMs);
+                }
+
+                function stopAutoplay() {
+                    if (autoplayTimer) {
+                        clearInterval(autoplayTimer);
+                        autoplayTimer = null;
+                    }
+                }
+
+                prevCarouselBtn?.addEventListener('click', () => updateCarousel(activeIndex - 1));
+                nextCarouselBtn?.addEventListener('click', () => updateCarousel(activeIndex + 1));
+                dots.forEach((dot) => {
+                    dot.addEventListener('click', () => {
+                        const idx = parseInt(dot.getAttribute('data-carousel-dot') || '0', 10);
+                        updateCarousel(idx);
+                    });
+                });
+
+                carousel.addEventListener('mouseenter', stopAutoplay);
+                carousel.addEventListener('mouseleave', startAutoplay);
+                carousel.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        updateCarousel(activeIndex - 1);
+                    } else if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        updateCarousel(activeIndex + 1);
+                    }
+                });
+
+                startAutoplay();
+            }
+
+            // Kalender Mini Windows
             const widget = document.getElementById('win-mini-calendar');
             if (!widget) return;
 
@@ -651,7 +882,6 @@
                     daysGridEl.innerHTML = html;
                     bindDayClicks();
 
-                    // Perbarui panel detail di bawah sesuai bulan yang baru dimuat
                     const todayCell = daysGridEl.querySelector('.cal-day-cell.bg-primary');
                     if (todayCell) {
                         renderDetail(

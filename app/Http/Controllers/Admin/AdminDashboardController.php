@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\User;
-use Illuminate\Http\Request;
 
 class AdminDashboardController extends Controller
 {
@@ -30,6 +29,16 @@ class AdminDashboardController extends Controller
             ->take(3)
             ->get();
 
+        $roleCounts = User::query()
+            ->selectRaw('role, COUNT(*) as total')
+            ->groupBy('role')
+            ->pluck('total', 'role');
+
+        $totalUsers = $roleCounts->sum();
+        $totalAdmins = (int) ($roleCounts['admin'] ?? 0);
+        $totalEditors = (int) ($roleCounts['editor'] ?? 0);
+        $totalWriters = (int) ($roleCounts['writer'] ?? 0);
+
         return view('pages.admin.dashboard', compact(
             'totalStudents',
             'totalStaff',
@@ -37,7 +46,11 @@ class AdminDashboardController extends Controller
             'pendingArticlesCount',
             'pendingArticles',
             'totalViews',
-            'popularArticles'
+            'popularArticles',
+            'totalUsers',
+            'totalAdmins',
+            'totalEditors',
+            'totalWriters',
         ));
     }
 }

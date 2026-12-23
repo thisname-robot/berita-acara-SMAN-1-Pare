@@ -100,26 +100,23 @@
                 </p>
             </article>
 
-            {{-- Metrik 4: Civitas & Staf Redaksi --}}
+            {{-- Metrik 4: Total User Terdaftar --}}
             <article
                 class="bg-white rounded-lg border border-[#E2E8F0] p-6 shadow-[0_1px_3px_0_rgba(15,23,42,0.04),0_1px_2px_-1px_rgba(15,23,42,0.02)]">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold uppercase tracking-[0.04em] text-[#64748B]">Siswa & Redaksi</span>
+                    <span class="text-xs font-semibold uppercase tracking-[0.04em] text-[#64748B]">User Terdaftar</span>
                     <span
                         class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
                         Aktif
                     </span>
                 </div>
-                <div class="mt-4 flex items-baseline gap-3">
-                    <p class="font-display text-3xl font-bold text-[#0F172A] tracking-[-0.02em] tabular-nums">
-                        {{ number_format($totalStudents ?? 0, 0, ',', '.') }}
-                    </p>
-                    <span class="text-xs font-medium text-[#64748B]">
-                        siswa &middot; {{ number_format($totalStaff ?? 0, 0, ',', '.') }} staf
-                    </span>
-                </div>
+                <p class="mt-4 font-display text-3xl font-bold text-[#0F172A] tracking-[-0.02em] tabular-nums">
+                    {{ number_format($totalUsers ?? 0, 0, ',', '.') }}
+                </p>
                 <p class="mt-1.5 text-xs text-[#64748B]">
-                    Basis pembaca internal & tim penulis
+                    {{ number_format($totalAdmins ?? 0, 0, ',', '.') }} admin &middot;
+                    {{ number_format($totalEditors ?? 0, 0, ',', '.') }} editor &middot;
+                    {{ number_format($totalWriters ?? 0, 0, ',', '.') }} writer
                 </p>
             </article>
         </div>

@@ -30,7 +30,28 @@
         ],
         // ['label' => 'Berita & Artikel', 'url' => url('/berita-artikel'), 'open_in_new_tab' => false, 'children' => []],
         ['label' => 'Galeri', 'url' => url('/galeri'), 'open_in_new_tab' => false, 'children' => []],
-        ['label' => 'Prestasi', 'url' => url('/prestasi'), 'open_in_new_tab' => false, 'children' => []],
+        [
+            'label' => 'Layanan',
+            'url' => url('/Layanan'),
+            'open_in_new_tab' => false,
+            'children' => [
+                [
+                    'label' => 'Layanan SMAN 1 Pare',
+                    'url' => url('/layanan-sman-1-pare'),
+                    'open_in_new_tab' => false,
+                ],
+                [
+                    'label' => 'Bagan Alur Pelayanan',
+                    'url' => url('/profil/logo-identitas'),
+                    'open_in_new_tab' => false,
+                ],
+                [
+                    'label' => 'Survey kepuasan Masyarakat',
+                    'url' => url('/profil/logo-identitas'),
+                    'open_in_new_tab' => false,
+                ],
+            ],
+        ],
         ['label' => 'Kontak', 'url' => url('/kontak'), 'open_in_new_tab' => false, 'children' => []],
     ];
 
